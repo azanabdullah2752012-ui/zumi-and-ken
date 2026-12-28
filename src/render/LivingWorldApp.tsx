@@ -1,0 +1,801 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import {
+  BookOpen,
+  Camera,
+  CloudRain,
+  Eye,
+  Heart,
+  Image,
+  Lock,
+  Megaphone,
+  Sparkles,
+  Star,
+  Sun,
+  Unlock,
+  User,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { SimulationEngine } from '../game/core/SimulationEngine';
+import { loadWorld, saveWorld } from '../game/core/SaveStore';
+import { getZoneAt } from '../game/world/ZoneRegistry';
+import { getStructureAt } from '../game/world/StructureRegistry';
+import {
+  findNearestInteractable,
+  InteractableDef,
+  STAR_SHARDS,
+  STORY_ENTRIES,
+} from '../game/world/InteractablesRegistry';
+import { WeatherId, WeatherSystem } from '../game/world/WeatherSystem';
+import { WorldAmbience } from './audio/WorldAmbience';
+import { KenAdapter } from './characters/KenAdapter';
+import { ZumiAdapter } from './characters/ZumiAdapter';
+import { CameraPerspective, HybridCamera } from './camera/HybridCamera';
+import { CameraMode, FocusTarget, InputRouter } from './input/InputRouter';
+import { PlayerCompanion } from './player/PlayerCompanion';
+import type { PlayerAnimState } from './player/playerTypes';
+import { LivingValley } from './world/LivingValley';
+import { SkyMagic, SKY_RINGS } from './world/SkyMagic';
+import { WorldInteractablesFX } from './world/WorldInteractablesFX';
+import './livingWorld.css';
+
+interface CallRippleState {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  createdAt: number;
+}
+
+interface WorldSceneProps {
+  sim: SimulationEngine;
+  input: InputRouter;
+  ambience: WorldAmbience;
+  cameraMode: CameraMode;
+  perspective: CameraPerspective;
+  cameraLocked: boolean;
+  cameraYawRef: React.MutableRefObject<number>;
+  focusTarget: FocusTarget | null;
+  callRipples: CallRippleState[];
+  playerActionRef: React.MutableRefObject<{ state: PlayerAnimState | null; timer: number }>;
+  touchMoveRef: React.MutableRefObject<{ x: number; z: number; jump: boolean }>;
+  descendHeldRef: React.MutableRefObject<boolean>;
+  onShardCollect: (count: number) => void;
+  onRingPass: (count: number) => void;
+  onClearFocus: () => void;
+  onSnapshot: (snap: HudSnapshot) => void;
+}
+
+interface HudSnapshot {
+  zoneName: string;
+  phase: string;
+  weather: string;
+  zumiState: string;
+  kenState: string;
+  nearestName: string;
+  isNight: boolean;
+  promptLabel: string | null;
+  shardCount: number;
+  isSitting: boolean;
+  sittingBenchId: string | null;
+  isRidingKen: boolean;
+  nearKen: boolean;
+}
+
+const BENCH_QUOTES: Record<string, { title: string; line: string }> = {
+  bench_pond: { title: 'Pond Bench', line: 'Some views are better shared right here with you.' },
+  bench_lookout: { title: 'Lookout Bench', line: 'No rush. The whole valley feels quiet and ours.' },
+  bench_home: { title: 'Home Yard Bench', line: 'Warm light behind us, Zumi & Ken right beside us.' },
+  bench_garden: { title: 'Garden Shelter', line: 'Just listening to the breeze together.' },
+};
+
+function CallRippleRing({ r }: { r: CallRippleState }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    const age = (Date.now() - r.createdAt) / 1000;
+    const s = 0.5 + age * 5.4;
+    ref.current.scale.set(s, s, 1);
+    (ref.current.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.85 - age * 0.95);
+  });
+  return (
+    <mesh ref={ref} position={[r.x, r.y + 0.08, r.z]} rotation={[-Math.PI * 0.5, 0, 0]}>
+      <ringGeometry args={[0.72, 0.95, 36]} />
+      <meshBasicMaterial color="#FFE38A" transparent opacity={0.85} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+function LivingWorldScene({
+  sim,
+  input,
+  ambience,
+  cameraMode,
+  perspective,
+  cameraLocked,
+  cameraYawRef,
+  focusTarget,
+  callRipples,
+  playerActionRef,
+  touchMoveRef,
+  descendHeldRef,
+  onShardCollect,
+  onRingPass,
+  onClearFocus,
+  onSnapshot,
+}: WorldSceneProps) {
+  const zumiRef = useRef(sim.agents.zumi);
+  const kenRef = useRef(sim.agents.ken);
+  const ridingRef = useRef(sim.player.ridingKen);
+  const snapTimer = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    // ── Camera-relative movement in Mode A (Follow Camera)! ──
+    const f = input.sampleFollow();
+    const tm = touchMoveRef.current;
+    const rawX = Math.abs(tm.x) > 0.05 ? tm.x : f.moveX;
+    const rawZ = Math.abs(tm.z) > 0.05 ? tm.z : f.moveZ;
+    const yaw = cameraYawRef.current;
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const worldMoveX = rightX * rawX + fwdX * -rawZ;
+    const worldMoveZ = rightZ * rawX + fwdZ * -rawZ;
+
+    const doJump = f.jump || tm.jump;
+    tm.jump = false;
+
+    sim.advanceFrame(rawDelta, {
+      x: worldMoveX,
+      z: worldMoveZ,
+      sprint: f.sprint,
+      jump: doJump,
+      descend: descendHeldRef.current,
+    });
+    zumiRef.current = sim.agents.zumi;
+    kenRef.current = sim.agents.ken;
+    ridingRef.current = sim.player.ridingKen;
+
+    snapTimer.current += rawDelta;
+    if (snapTimer.current >= 0.25) {
+      snapTimer.current = 0;
+      const z = getZoneAt(sim.player.x, sim.player.z);
+      const indoor = getStructureAt(sim.player.x, sim.player.z, 0.15);
+      const nearest = sim.getNearestPet();
+      const interact = findNearestInteractable(sim.player.x, sim.player.z);
+      const isNight = sim.clock.phaseId === 'night' || sim.clock.phaseId === 'twilight';
+      ambience.update(z.id, sim.weather.state.rainIntensity, sim.weather.state.windStrength, isNight, Boolean(indoor));
+      let promptLabel: string | null = null;
+      if (sim.player.sittingBenchId) {
+        promptLabel = 'Stand Up (E)';
+      } else if (interact) {
+        if (interact.kind === 'bench') promptLabel = `Sit on ${interact.label} (E)`;
+        else if (interact.kind === 'tea_table') promptLabel = 'Brew Tea (E)';
+        else if (interact.kind === 'garden_bed') promptLabel = `Water ${interact.label} (E)`;
+        else if (interact.kind === 'lantern') promptLabel = `${sim.lanternsOn[interact.index ?? 0] ? 'Dim' : 'Light'} Lantern (E)`;
+        else if (interact.kind === 'mushroom_lamp') promptLabel = `${sim.mushroomLampOn ? 'Dim' : 'Glow'} Lamp (E)`;
+        else if (interact.kind === 'hearth') promptLabel = `${sim.hearthLit ? 'Bank' : 'Light'} Hearth (E)`;
+        else if (interact.kind === 'bookshelf') promptLabel = 'Read Story (E)';
+        else if (interact.kind === 'telescope') promptLabel = 'Stargaze (E)';
+      }
+      onSnapshot({
+        zoneName: indoor ? `Inside ${indoor.name}` : z.name,
+        phase: sim.clock.phaseLabel,
+        weather: sim.weather.label,
+        zumiState: sim.agents.zumi.behavior,
+        kenState: sim.agents.ken.behavior,
+        nearestName: nearest.id === 'zumi' ? 'Zumi' : 'Ken',
+        isNight,
+        promptLabel,
+        shardCount: sim.collectedShards.size,
+        isSitting: Boolean(sim.player.sittingBenchId),
+        sittingBenchId: sim.player.sittingBenchId,
+        isRidingKen: sim.player.ridingKen,
+        nearKen: Math.hypot(sim.player.x - sim.agents.ken.x, sim.player.z - sim.agents.ken.z) <= 4.2,
+      });
+    }
+  });
+
+  return (
+    <>
+      <LivingValley sim={sim} perspective={perspective} />
+      <SkyMagic sim={sim} onRingPass={onRingPass} />
+      <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
+      <PlayerCompanion sim={sim} actionStateRef={playerActionRef} hidden={cameraMode === 'follow' && perspective === 'first'} />
+      <ZumiAdapter agentRef={zumiRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('zumi'); }} />
+      <KenAdapter agentRef={kenRef} ridingRef={ridingRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('ken'); }} />
+      {callRipples.map((r) => (
+        <CallRippleRing key={r.id} r={r} />
+      ))}
+      <HybridCamera
+        sim={sim}
+        input={input}
+        mode={cameraMode}
+        perspective={perspective}
+        cameraLocked={cameraLocked}
+        cameraYawRef={cameraYawRef}
+        focusTarget={focusTarget}
+        onClearFocus={onClearFocus}
+      />
+    </>
+  );
+}
+
+const TIME_PRESETS: { label: string; t: number }[] = [
+  { label: 'Dawn', t: 0.24 },
+  { label: 'Morning', t: 0.34 },
+  { label: 'Day', t: 0.50 },
+  { label: 'Afternoon', t: 0.63 },
+  { label: 'Golden', t: 0.72 },
+  { label: 'Sunset', t: 0.78 },
+  { label: 'Twilight', t: 0.84 },
+  { label: 'Night', t: 0.96 },
+];
+
+export function LivingWorldApp() {
+  const sim = useMemo(() => {
+    const engine = new SimulationEngine(20261228);
+    if (typeof window !== 'undefined') loadWorld(engine);
+    return engine;
+  }, []);
+  const input = useMemo(() => new InputRouter(), []);
+  const ambience = useMemo(() => new WorldAmbience(), []);
+  const cameraYawRef = useRef(0);
+  const playerActionRef = useRef<{ state: PlayerAnimState | null; timer: number }>({ state: null, timer: 0 });
+  const touchMoveRef = useRef<{ x: number; z: number; jump: boolean }>({ x: 0, z: 0, jump: false });
+  const descendHeldRef = useRef(false);
+  const qHoldTimerRef = useRef<number | null>(null);
+  const qTriggeredBothRef = useRef(false);
+
+  const [cameraMode, setCameraMode] = useState<CameraMode>('follow');
+  const [perspective, setPerspective] = useState<CameraPerspective>('third');
+  const [cameraLocked, setCameraLocked] = useState(false);
+
+  const cyclePerspective = useCallback(() => {
+    setPerspective((prev) => (prev === 'third' ? 'second' : prev === 'second' ? 'first' : 'third'));
+  }, []);
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+  const [audioOn, setAudioOn] = useState(false);
+  const [callRipples, setCallRipples] = useState<CallRippleState[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const [telescopeOn, setTelescopeOn] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(false);
+  const [photoMode, setPhotoMode] = useState(false);
+  const [ringCount, setRingCount] = useState(0);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const toastTimerRef = useRef<number | null>(null);
+  const [hud, setHud] = useState<HudSnapshot>({
+    zoneName: 'Open Meadow',
+    phase: 'Morning',
+    weather: 'Clear',
+    zumiState: 'idle',
+    kenState: 'idle',
+    nearestName: 'Zumi',
+    isNight: false,
+    promptLabel: null,
+    shardCount: 0,
+    isSitting: false,
+    sittingBenchId: null,
+    isRidingKen: false,
+    nearKen: false,
+  });
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const handleShardCollect = useCallback((count: number) => {
+    showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
+  }, [showToast]);
+
+  const handleRingPass = useCallback((count: number) => {
+    setRingCount(count);
+    showToast(`Sky Ring cleared! (${count}/${SKY_RINGS.length})`);
+  }, [showToast]);
+
+  const handleContextInteract = useCallback(() => {
+    if (telescopeOn) {
+      setTelescopeOn(false);
+      return;
+    }
+    if (sim.player.sittingBenchId) {
+      sim.player.sittingBenchId = null;
+      return;
+    }
+    const item: InteractableDef | null = findNearestInteractable(sim.player.x, sim.player.z);
+    if (item) {
+      if (item.kind === 'bench') {
+        const sat = sim.sitOnBench(item.id, item.x, item.z, item.yaw ?? 0);
+        showToast(sat ? `Resting on ${item.label} — Zumi & Ken are coming over!` : 'Stood up');
+      } else if (item.kind === 'tea_table') {
+        sim.teaSteamTimer = 14;
+        sim.interactCallBoth();
+        showToast('Warm lavender tea brewed — calling Zumi & Ken!');
+      } else if (item.kind === 'garden_bed' && item.index !== undefined) {
+        const next = Math.min(3, (sim.gardenGrowth[item.index] ?? 0) + 1);
+        sim.gardenGrowth[item.index] = next;
+        const labels = ['Seedling', 'Sprouting', 'Budding', 'Full Bloom!'];
+        showToast(`Watered ${item.label}: ${labels[next]}`);
+      } else if (item.kind === 'lantern' && item.index !== undefined) {
+        sim.lanternsOn[item.index] = !sim.lanternsOn[item.index];
+        showToast(`${item.label} ${sim.lanternsOn[item.index] ? 'lit' : 'dimmed'}`);
+      } else if (item.kind === 'mushroom_lamp') {
+        sim.mushroomLampOn = !sim.mushroomLampOn;
+        showToast(`Mushroom Lamp ${sim.mushroomLampOn ? 'glowing' : 'dimmed'}`);
+      } else if (item.kind === 'hearth') {
+        sim.hearthLit = !sim.hearthLit;
+        showToast(`Hearth Fire ${sim.hearthLit ? 'lit warmly' : 'banked'}`);
+      } else if (item.kind === 'bookshelf') {
+        const entry = STORY_ENTRIES[sim.storyIndex % STORY_ENTRIES.length];
+        sim.storyIndex += 1;
+        showToast(entry);
+      } else if (item.kind === 'telescope') {
+        setTelescopeOn(true);
+        showToast('Gazing across the valley sky (press E to step back)');
+      }
+      return;
+    }
+    playerActionRef.current = { state: 'pet', timer: 0.9 };
+    sim.interactPet();
+  }, [showToast, sim, telescopeOn]);
+
+  const handleTossBall = useCallback(() => {
+    const yaw = cameraYawRef.current;
+    sim.tossBall(-Math.sin(yaw), -Math.cos(yaw));
+    showToast('Tossed the fetch ball!');
+  }, [showToast, sim]);
+
+  const handleToggleRide = useCallback(() => {
+    const wasRiding = sim.player.ridingKen;
+    const nowRiding = sim.toggleRideKen();
+    if (nowRiding) {
+      showToast('Flying Ken! Hold Space to soar up · Z/Ctrl to descend · Shift to dash · R to dismount');
+    } else if (wasRiding) {
+      showToast('Dismounted Ken');
+    } else {
+      showToast('Walk closer to Ken to ride him!');
+    }
+  }, [showToast, sim]);
+
+  const emitCallRipple = useCallback(() => {
+    const id = Date.now() + Math.random();
+    const p = sim.player;
+    setCallRipples((prev) => [...prev.slice(-3), { id, x: p.x, y: p.y, z: p.z, createdAt: Date.now() }]);
+    window.setTimeout(() => setCallRipples((prev) => prev.filter((r) => r.id !== id)), 950);
+  }, [sim]);
+
+  const callNearest = useCallback(() => {
+    playerActionRef.current = { state: 'call', timer: 0.85 };
+    sim.interactCall();
+    emitCallRipple();
+  }, [emitCallRipple, sim]);
+
+  const callBoth = useCallback(() => {
+    playerActionRef.current = { state: 'call', timer: 0.95 };
+    sim.interactCallBoth();
+    emitCallRipple();
+  }, [emitCallRipple, sim]);
+
+  const cycleTime = () => {
+    const cur = sim.clock.timeOfDay;
+    const nextIdx = (TIME_PRESETS.findIndex((p) => p.t > cur + 0.02) + TIME_PRESETS.length) % TIME_PRESETS.length;
+    sim.clock.setTimeOfDay(TIME_PRESETS[nextIdx].t);
+  };
+
+  const cycleWeather = () => {
+    const all = WeatherSystem.all;
+    const idx = all.indexOf(sim.weather.state.target);
+    const next: WeatherId = all[(idx + 1) % all.length];
+    sim.weather.setTarget(next, 120);
+  };
+
+  const toggleAudio = () => {
+    const next = !audioOn;
+    setAudioOn(next);
+    ambience.setEnabled(next);
+  };
+
+  const toggleMode = () => {
+    setCameraMode((prev) => {
+      const next: CameraMode = prev === 'follow' ? 'observe' : 'follow';
+      input.setMode(next);
+      if (next === 'follow') setFocusTarget(null);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const saveTimer = window.setInterval(() => saveWorld(sim), 5000);
+    return () => {
+      window.clearInterval(saveTimer);
+      ambience.dispose();
+    };
+  }, [ambience, sim]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') e.preventDefault();
+      if (e.key.toLowerCase() === 'c' && !e.repeat) {
+        cyclePerspective();
+        return;
+      }
+      if (e.key.toLowerCase() === 'p' && !e.repeat) {
+        setPhotoMode((v) => !v);
+        return;
+      }
+      if (e.key.toLowerCase() === 'f' && input.mode === 'follow' && !e.repeat) {
+        handleTossBall();
+        return;
+      }
+      if (e.key.toLowerCase() === 'r' && input.mode === 'follow' && !e.repeat) {
+        handleToggleRide();
+        return;
+      }
+      if (e.key.toLowerCase() === 'z' || e.key === 'Control') {
+        descendHeldRef.current = true;
+      }
+      const action = input.onKeyDown(e.key);
+      if (action.toggleMode) {
+        setCameraMode((prev) => {
+          const next: CameraMode = prev === 'follow' ? 'observe' : 'follow';
+          input.setMode(next);
+          if (next === 'follow') setFocusTarget(null);
+          return next;
+        });
+      } else if (action.toggleLock) {
+        setCameraLocked((v) => !v);
+      } else if (action.escape && telescopeOn) {
+        setTelescopeOn(false);
+      } else if (action.escape && input.mode === 'observe') {
+        input.setMode('follow');
+        setCameraMode('follow');
+        setFocusTarget(null);
+      } else if (action.pet) {
+        handleContextInteract();
+      } else if (action.callDown) {
+        qTriggeredBothRef.current = false;
+        if (qHoldTimerRef.current) window.clearTimeout(qHoldTimerRef.current);
+        qHoldTimerRef.current = window.setTimeout(() => {
+          qTriggeredBothRef.current = true;
+          callBoth();
+        }, 420);
+      } else if (action.focus) {
+        setFocusTarget(action.focus);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'z' || e.key === 'Control') {
+        descendHeldRef.current = false;
+      }
+      const res = input.onKeyUp(e.key);
+      if (res.callUp) {
+        if (qHoldTimerRef.current) {
+          window.clearTimeout(qHoldTimerRef.current);
+          qHoldTimerRef.current = null;
+        }
+        if (!qTriggeredBothRef.current) {
+          callNearest();
+        }
+      }
+    };
+    const onVis = () => {
+      const hidden = document.visibilityState === 'hidden';
+      sim.setPaused(hidden);
+      if (hidden) {
+        saveWorld(sim);
+        input.flush();
+        if (qHoldTimerRef.current) {
+          window.clearTimeout(qHoldTimerRef.current);
+          qHoldTimerRef.current = null;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleRide, handleTossBall, input, sim, telescopeOn]);
+
+  return (
+    <div className={`lw-shell ${hud.isNight ? 'is-night' : ''}`}>
+      <div className="lw-canvas">
+        <Canvas
+          shadows="soft"
+          dpr={[1, 1.5]}
+          camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 160 }}
+          gl={{
+            antialias: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.04,
+            outputColorSpace: THREE.SRGBColorSpace,
+          }}
+        >
+          <LivingWorldScene
+            sim={sim}
+            input={input}
+            ambience={ambience}
+            cameraMode={cameraMode}
+            perspective={perspective}
+            cameraLocked={cameraLocked}
+            cameraYawRef={cameraYawRef}
+            focusTarget={focusTarget}
+            callRipples={callRipples}
+            playerActionRef={playerActionRef}
+            touchMoveRef={touchMoveRef}
+            descendHeldRef={descendHeldRef}
+            onShardCollect={handleShardCollect}
+            onRingPass={handleRingPass}
+            onClearFocus={() => setFocusTarget(null)}
+            onSnapshot={setHud}
+          />
+        </Canvas>
+      </div>
+
+      {/* Warm Personal Gift Welcome Postcard (dismissed on click) */}
+      {showWelcome && (
+        <div className="lw-welcome-backdrop" onClick={() => setShowWelcome(false)}>
+          <div className="lw-welcome-card" onClick={(e) => e.stopPropagation()}>
+            <span className="lw-welcome-eyebrow">A Little World Made For You</span>
+            <h1>Zumi &amp; Ken&rsquo;s Valley</h1>
+            <p>
+              Take your time here. Sit by the pond with Zumi and Ken, explore the cottages,
+              collect the twelve fallen Star Shards, or hop on Ken and soar through the sky rings.
+            </p>
+            <button type="button" className="lw-welcome-cta" onClick={() => setShowWelcome(false)}>
+              Enter the Valley
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Clean Photo / Postcard Mode exit pill */}
+      {photoMode && (
+        <button type="button" className="lw-photo-exit" onClick={() => setPhotoMode(false)}>
+          <Image size={14} /> Exit Photo Mode (P)
+        </button>
+      )}
+
+      {/* Top-Left World Status */}
+      {!photoMode && (
+      <div className="lw-top-left">
+        <div className="lw-pill">
+          <strong>{hud.zoneName}</strong>
+          <span className="lw-muted">{hud.phase}</span>
+        </div>
+        <div className="lw-pill">
+          <span className="lw-dot zumi" /> Zumi: <span className="lw-muted">{hud.zumiState}</span>
+        </div>
+        <div className="lw-pill">
+          <span className="lw-dot ken" /> Ken: <span className="lw-muted">{hud.kenState}</span>
+        </div>
+        <button
+          type="button"
+          className="lw-btn lw-shard-pill"
+          onClick={() => setJournalOpen((v) => !v)}
+          title="Open Valley Journal (Star Shards & Sky Rings)"
+        >
+          <Star size={12} fill="currentColor" /> {hud.shardCount}/{STAR_SHARDS.length}
+          <BookOpen size={12} />
+        </button>
+      </div>
+      )}
+
+      {/* Valley Journal Drawer (Shard Hints & Sky Rings progress) */}
+      {!photoMode && journalOpen && (
+        <div className="lw-journal">
+          <div className="lw-journal-head">
+            <strong>Valley Journal</strong>
+            <button type="button" className="lw-journal-close" onClick={() => setJournalOpen(false)} aria-label="Close journal">
+              <X size={14} />
+            </button>
+          </div>
+          <div className="lw-journal-meta">
+            <span>Star Shards: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
+            <span>Sky Rings: <b>{ringCount}/{SKY_RINGS.length}</b></span>
+          </div>
+          <div className="lw-journal-list">
+            {STAR_SHARDS.map((s) => {
+              const found = sim.collectedShards.has(s.id);
+              return (
+                <div key={s.id} className={`lw-journal-item ${found ? 'is-found' : ''}`}>
+                  <span>{found ? '✓' : '○'}</span>
+                  <span>{s.hint}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {cameraMode === 'follow' && perspective === 'first' && !telescopeOn && <div className="lw-crosshair" />}
+      {cameraMode === 'follow' && hud.isSitting && hud.sittingBenchId && !telescopeOn && (
+        <>
+          <div className="lw-moment-overlay" />
+          <div className="lw-moment-bar top" />
+          <div className="lw-moment-bar bottom" />
+          <div className="lw-moment-quote">
+            <strong>{BENCH_QUOTES[hud.sittingBenchId]?.title ?? 'Quiet Spot'}</strong>
+            <span>{BENCH_QUOTES[hud.sittingBenchId]?.line ?? 'Glad you are here.'}</span>
+          </div>
+        </>
+      )}
+      {toast && <div className="lw-toast">{toast}</div>}
+      {telescopeOn && (
+        <div className="lw-telescope">
+          <span>Sky Telescope View · Press E or Esc to step back</span>
+        </div>
+      )}
+
+      {/* Top-Right Atmosphere, Audio & Camera Controls */}
+      {!photoMode && (
+      <div className="lw-top-right">
+        <button type="button" className="lw-btn" onClick={cycleTime} title="Cycle Time of Day">
+          <Sun size={14} /><span>{hud.phase}</span>
+        </button>
+        <button type="button" className="lw-btn" onClick={cycleWeather} title="Cycle Weather">
+          <CloudRain size={14} /><span>{hud.weather}</span>
+        </button>
+        <button type="button" className="lw-btn" onClick={() => setPhotoMode(true)} title="Photo / Postcard Mode (P)">
+          <Image size={14} />
+        </button>
+        {cameraMode === 'follow' && (
+          <>
+            <button
+              type="button"
+              className={`lw-btn ${perspective !== 'third' ? 'is-active' : ''}`}
+              onClick={cyclePerspective}
+              title="Cycle 3rd / 2nd / 1st Person View (C)"
+            >
+              <Camera size={14} />
+              <span>{perspective === 'third' ? '3rd (C)' : perspective === 'second' ? '2nd (C)' : '1st (C)'}</span>
+            </button>
+            <button
+              type="button"
+              className={`lw-btn ${cameraLocked ? 'is-active' : ''}`}
+              onClick={() => setCameraLocked((v) => !v)}
+              title="Toggle Chase Camera Lock (V)"
+            >
+              {cameraLocked ? <Lock size={14} /> : <Unlock size={14} />}
+              <span>{cameraLocked ? 'Lock (V)' : 'Free (V)'}</span>
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className={`lw-btn ${audioOn ? 'is-active' : ''}`}
+          onClick={toggleAudio}
+          title="Toggle Environmental Ambience"
+        >
+          {audioOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+        </button>
+        <button type="button" className="lw-btn" onClick={toggleMode}>
+          {cameraMode === 'follow' ? <Eye size={14} /> : <User size={14} />}
+          <span>{cameraMode === 'follow' ? 'Observe (Tab)' : 'Follow (Tab)'}</span>
+        </button>
+      </div>
+      )}
+
+      {/* Prominent floating contextual prompt in player's sightline (desktop key + clickable for mobile!) */}
+      {cameraMode === 'follow' && (hud.promptLabel || hud.nearKen || hud.isRidingKen) && !telescopeOn && (
+        <button
+          type="button"
+          className={`lw-prompt-card ${perspective === 'first' ? 'is-fps' : ''}`}
+          onClick={hud.isRidingKen || (!hud.promptLabel && hud.nearKen) ? handleToggleRide : handleContextInteract}
+        >
+          <span className="lw-key-badge">{hud.isRidingKen || (!hud.promptLabel && hud.nearKen) ? 'R' : 'E'}</span>
+          <span>
+            {hud.isRidingKen
+              ? 'Dismount Ken'
+              : hud.promptLabel
+              ? hud.promptLabel.replace(/\s*\(E\)$/, '')
+              : 'Ride Ken'}
+          </span>
+        </button>
+      )}
+
+      {/* Compact On-Screen Touch Controls (auto-shown on mobile / narrow touch screens) */}
+      {cameraMode === 'follow' && (
+        <>
+          <div className="lw-touch-dpad" aria-label="Touch movement pad">
+            <button
+              type="button"
+              className="lw-pad-btn up"
+              onPointerDown={() => { touchMoveRef.current.z = -1; }}
+              onPointerUp={() => { touchMoveRef.current.z = 0; }}
+              onPointerLeave={() => { touchMoveRef.current.z = 0; }}
+              onPointerCancel={() => { touchMoveRef.current.z = 0; }}
+            >▲</button>
+            <div className="lw-pad-mid">
+              <button
+                type="button"
+                className="lw-pad-btn"
+                onPointerDown={() => { touchMoveRef.current.x = -1; }}
+                onPointerUp={() => { touchMoveRef.current.x = 0; }}
+                onPointerLeave={() => { touchMoveRef.current.x = 0; }}
+                onPointerCancel={() => { touchMoveRef.current.x = 0; }}
+              >◀</button>
+              <button
+                type="button"
+                className="lw-pad-btn"
+                onPointerDown={() => { touchMoveRef.current.x = 1; }}
+                onPointerUp={() => { touchMoveRef.current.x = 0; }}
+                onPointerLeave={() => { touchMoveRef.current.x = 0; }}
+                onPointerCancel={() => { touchMoveRef.current.x = 0; }}
+              >▶</button>
+            </div>
+            <button
+              type="button"
+              className="lw-pad-btn down"
+              onPointerDown={() => { touchMoveRef.current.z = 1; }}
+              onPointerUp={() => { touchMoveRef.current.z = 0; }}
+              onPointerLeave={() => { touchMoveRef.current.z = 0; }}
+              onPointerCancel={() => { touchMoveRef.current.z = 0; }}
+            >▼</button>
+          </div>
+          <div className="lw-touch-actions" aria-label="Touch action buttons">
+            <button type="button" className="lw-touch-act is-primary" onClick={handleContextInteract}>
+              {hud.promptLabel ? hud.promptLabel.split(' ')[0] : 'Pet'}
+            </button>
+            <button type="button" className="lw-touch-act" onClick={handleTossBall}>Ball</button>
+            <button type="button" className="lw-touch-act" onClick={callNearest}>Call</button>
+            <button type="button" className="lw-touch-act" onClick={() => { touchMoveRef.current.jump = true; }}>Hop</button>
+            <button type="button" className="lw-touch-act" onClick={cyclePerspective}>{perspective === 'third' ? '3rd' : perspective === 'second' ? '2nd' : '1st'}</button>
+          </div>
+        </>
+      )}
+
+      {/* Bottom Context Bar */}
+      {!photoMode && (
+      <div className="lw-bottom">
+        {cameraMode === 'follow' ? (
+          <>
+            <button type="button" className="lw-btn is-active" onClick={handleContextInteract}>
+              <Heart size={14} /><span>{hud.promptLabel ?? `Pet ${hud.nearestName} (E)`}</span>
+            </button>
+            <button type="button" className="lw-btn" onClick={handleTossBall} title="Toss Fetch Ball (F)">
+              <Sparkles size={14} /><span>Ball (F)</span>
+            </button>
+            {(hud.nearKen || hud.isRidingKen) && (
+              <button type="button" className={`lw-btn ${hud.isRidingKen ? 'is-active' : ''}`} onClick={handleToggleRide} title="Ride Ken (R)">
+                <span>{hud.isRidingKen ? 'Dismount (R)' : 'Ride Ken (R)'}</span>
+              </button>
+            )}
+            <button type="button" className="lw-btn" onClick={callNearest} title="Tap Q to call nearest">
+              <Megaphone size={14} /><span>Call {hud.nearestName} (Q)</span>
+            </button>
+            <button type="button" className="lw-btn" onClick={callBoth} title="Hold Q to call both">
+              <Users size={14} /><span>Call Both</span>
+            </button>
+            <span className="lw-hint">
+              {hud.isRidingKen
+                ? 'WASD fly · Space up · Z/Ctrl down · Shift dash · R dismount'
+                : perspective === 'first'
+                ? 'WASD move · Move mouse to look · E use/sit · F ball · C view'
+                : 'WASD move · E use/sit · F ball · C view · V lock'}
+            </span>
+          </>
+        ) : (
+          <>
+            <button type="button" className={`lw-btn ${focusTarget === 'zumi' ? 'is-active' : ''}`} onClick={() => setFocusTarget('zumi')}>1 · Zumi</button>
+            <button type="button" className={`lw-btn ${focusTarget === 'ken' ? 'is-active' : ''}`} onClick={() => setFocusTarget('ken')}>2 · Ken</button>
+            <button type="button" className={`lw-btn ${focusTarget === 'player' ? 'is-active' : ''}`} onClick={() => setFocusTarget('player')}>3 · Player</button>
+            <span className="lw-hint">WASD pan · R/F altitude · Right-drag orbit · Esc return</span>
+          </>
+        )}
+      </div>
+      )}
+    </div>
+  );
+}

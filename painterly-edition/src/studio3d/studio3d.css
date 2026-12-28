@@ -1,0 +1,413 @@
+/* Isolated 3D Character Studio styles — zero impact on main game */
+.studio3d-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f1ecf7;
+  color: #211834;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  z-index: 90;
+  overflow: hidden;
+}
+
+.studio3d-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background: rgba(246, 242, 251, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(74, 57, 111, 0.14);
+  z-index: 10;
+}
+
+.studio3d-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(74, 57, 111, 0.2);
+  background: #ffffff;
+  color: #2d2047;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.studio3d-back-btn:hover {
+  background: #ece5f6;
+  border-color: rgba(74, 57, 111, 0.38);
+}
+
+.studio3d-back-btn:focus-visible,
+.studio3d-chip:focus-visible,
+.studio3d-mini-btn:focus-visible,
+.studio3d-part-toggle:focus-visible {
+  outline: 2px solid #6b46b8;
+  outline-offset: 2px;
+}
+
+.studio3d-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.studio3d-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b529c;
+}
+
+.studio3d-title-block h1 {
+  margin: 1px 0 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: #241938;
+  letter-spacing: -0.01em;
+}
+
+.studio3d-char-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(74, 57, 111, 0.12);
+  border: 1px solid rgba(74, 57, 111, 0.16);
+}
+
+.studio3d-switch-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #423069;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.studio3d-switch-btn:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.studio3d-switch-btn.is-active {
+  background: #3a2468;
+  color: #ffffff;
+}
+
+.studio3d-switch-btn:focus-visible {
+  outline: 2px solid #6b46b8;
+  outline-offset: 2px;
+}
+
+.studio3d-canvas-wrap.is-ken-stage {
+  background: radial-gradient(circle at 50% 42%, #ece7f4 0%, #dcd4ea 64%, #cfc4e3 100%);
+}
+
+.studio3d-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(107, 70, 184, 0.1);
+  color: #462f78;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.studio3d-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #6b46b8;
+}
+
+.studio3d-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  min-height: 0;
+}
+
+.studio3d-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(circle at 48% 40%, #f8f5fc 0%, #ede6f6 62%, #e3d9f0 100%);
+}
+
+.studio3d-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.studio3d-hint {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(74, 57, 111, 0.14);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #483769;
+  pointer-events: none;
+}
+
+.studio3d-ref-card {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  width: 248px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(24, 17, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 32px rgba(27, 16, 48, 0.22);
+}
+
+.studio3d-ref-label {
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e4dbf6;
+}
+
+.studio3d-ref-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.studio3d-inspector {
+  background: #f9f6fd;
+  border-left: 1px solid rgba(74, 57, 111, 0.14);
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.studio3d-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(74, 57, 111, 0.11);
+}
+
+.studio3d-panel-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.studio3d-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.studio3d-section-head h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #543f7d;
+}
+
+.studio3d-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.studio3d-chip {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(74, 57, 111, 0.18);
+  background: #ffffff;
+  color: #342650;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.studio3d-chip:hover {
+  background: #efe9f8;
+}
+
+.studio3d-chip.is-active {
+  background: #4e3585;
+  border-color: #4e3585;
+  color: #ffffff;
+}
+
+.studio3d-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(74, 57, 111, 0.2);
+  background: #ffffff;
+  color: #422f6b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.studio3d-mini-btn:hover {
+  background: #ece5f6;
+}
+
+.studio3d-mini-btn.is-active {
+  background: #4e3585;
+  border-color: #4e3585;
+  color: #ffffff;
+}
+
+.studio3d-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio3d-part-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(74, 57, 111, 0.14);
+  background: #ffffff;
+  color: #2f2149;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, opacity 140ms ease;
+}
+
+.studio3d-part-toggle.is-off {
+  opacity: 0.55;
+  background: #eee9f5;
+}
+
+.studio3d-part-toggle:hover {
+  background: #ece5f6;
+}
+
+.studio3d-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio3d-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.studio3d-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3a2b57;
+}
+
+.studio3d-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: #6a5396;
+}
+
+.studio3d-slider-row input[type='range'] {
+  width: 100%;
+  accent-color: #5c3fa0;
+  cursor: pointer;
+  height: 4px;
+}
+
+@media (max-width: 860px) {
+  .studio3d-workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(52vh, 1fr) auto;
+  }
+
+  .studio3d-inspector {
+    border-left: none;
+    border-top: 1px solid rgba(74, 57, 111, 0.14);
+    max-height: 42vh;
+  }
+
+  .studio3d-ref-card {
+    width: 168px;
+  }
+
+  .studio3d-char-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(74, 57, 111, 0.12);
+  border: 1px solid rgba(74, 57, 111, 0.16);
+}
+
+.studio3d-switch-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #423069;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.studio3d-switch-btn:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.studio3d-switch-btn.is-active {
+  background: #3a2468;
+  color: #ffffff;
+}
+
+.studio3d-switch-btn:focus-visible {
+  outline: 2px solid #6b46b8;
+  outline-offset: 2px;
+}
+
+.studio3d-canvas-wrap.is-ken-stage {
+  background: radial-gradient(circle at 50% 42%, #ece7f4 0%, #dcd4ea 64%, #cfc4e3 100%);
+}
+
+.studio3d-status-chip {
+    display: none;
+  }
+}

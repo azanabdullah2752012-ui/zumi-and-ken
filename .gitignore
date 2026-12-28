@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+painterly-edition/node_modules/
+painterly-edition/dist/
+
+# Build outputs
+dist/
+tsconfig.tsbuildinfo
+
+# Local env & deploy state
+.env
+.env.*
+.vercel/
+
+# OS / editor noise
+.DS_Store
+*.log
