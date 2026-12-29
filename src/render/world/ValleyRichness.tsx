@@ -175,7 +175,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     if (boatRef.current) {
       const b = sim.boat;
       const moving = b.speed > 0.2;
-      boatRef.current.position.set(b.x, 0.34 + Math.sin(t * (moving ? 3.2 : 1.1)) * 0.025, b.z);
+      boatRef.current.position.set(b.x, -0.06 + Math.sin(t * (moving ? 3.2 : 1.1)) * 0.022, b.z);
       boatRef.current.rotation.set(moving ? -0.03 : 0, b.yaw, Math.sin(t * 0.9) * 0.03);
       // Animate both wooden oars sweeping back & forth cleanly with player's rowing arms!
       const stroke = moving ? Math.sin(t * (b.speed > 6 ? 8.2 : 5.4)) : 0;
@@ -197,8 +197,8 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     if (koiGroupRef.current) {
       koiGroupRef.current.children.forEach((fish, i) => {
         const ang = t * (0.42 + i * 0.1) + i * 1.5;
-        const r = 3.2 + (i % 3) * 1.4;
-        fish.position.set(15.5 + Math.cos(ang) * r, 0.24, 9.5 + Math.sin(ang) * r);
+        const r = 2.8 + (i % 3) * 1.3;
+        fish.position.set(15.5 + Math.cos(ang) * r, -0.16, 9.5 + Math.sin(ang) * r);
         fish.rotation.y = -ang;
       });
     }
@@ -354,7 +354,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
         ))}
       </group>
       {/* Solid Cozy Wooden Rowboat with Floor Planks, Gunwales, Sweeping Oars & Wake */}
-      <group ref={boatRef} position={[13.6, 0.34, 12.0]} rotation={[0, 0.65, 0]}>
+      <group ref={boatRef} position={[14.2, -0.06, 11.4]} rotation={[0, 0.65, 0]}>
         {/* Solid Planked Floor Deck (clearly above water!) */}
         <mesh position={[0, 0.02, 0]} receiveShadow castShadow>
           <boxGeometry args={[1.32, 0.14, 2.38]} />

@@ -83,10 +83,10 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const n = Math.sin(x * 0.14 + z * 0.11) * 0.5 + 0.5;
       tmp.copy(n > 0.66 ? grassWarm : n > 0.3 ? grassClover : grassSage);
 
-      // Gentle sandy shore fading cleanly outside the deep lake bed
+      // Gentle sandy shore hugging the carved lake rim (9.0m..11.2m)
       const pondD = Math.hypot(x - 15.5, z - 9.5);
-      if (pondD < 14.2) {
-        const blend = Math.max(0, 1 - Math.max(0, pondD - 10.6) / 3.6);
+      if (pondD < 11.4) {
+        const blend = Math.max(0, 1 - Math.max(0, pondD - 8.6) / 2.8);
         tmp.lerp(sandShore, blend * 0.85);
       }
 
@@ -387,7 +387,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     });
 
     if (pondMeshRef.current) {
-      pondMeshRef.current.position.y = 0.22 + Math.sin(t * 1.2) * 0.014;
+      pondMeshRef.current.position.y = -0.18 + Math.sin(t * 1.2) * 0.012;
     }
     if (pondMatRef.current) {
       pondMatRef.current.roughness = 0.18 + W.rainIntensity * 0.16;
@@ -672,10 +672,10 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         </mesh>
       </group>
 
-      {/* 3. MASSIVE DEEP LAKE — curved wooden arch footbridge, shore boulders, lily pads & reeds */}
+      {/* 3. TRANQUIL LAKE — tucked cleanly below dry shoreline rim (y = -0.18) */}
       <group>
-        <mesh ref={pondMeshRef} position={[15.5, 0.22, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
-          <circleGeometry args={[11.6, 64]} />
+        <mesh ref={pondMeshRef} position={[15.5, -0.18, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+          <circleGeometry args={[9.5, 64]} />
           <meshStandardMaterial ref={pondMatRef} color="#52B8D8" roughness={0.16} metalness={0.12} transparent opacity={0.9} />
         </mesh>
 
@@ -708,8 +708,8 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         ))}
 
         {/* Raised Visible Lily Pads & Pink Lotus Blooms floating cleanly on lake surface */}
-        {[[12.8, 7.6], [15.4, 8.8], [13.8, 10.6], [17.4, 7.2]].map(([lx, lz], i) => (
-          <group key={i} position={[lx, 0.25, lz]}>
+        {[[13.4, 7.6], [15.8, 8.8], [14.2, 10.6], [17.4, 7.4]].map(([lx, lz], i) => (
+          <group key={i} position={[lx, -0.15, lz]}>
             <mesh rotation={[-Math.PI * 0.5, 0, i * 1.1]}>
               <circleGeometry args={[0.72, 16]} />
               <meshStandardMaterial color="#55B064" roughness={0.78} />

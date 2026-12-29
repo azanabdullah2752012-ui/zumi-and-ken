@@ -119,8 +119,8 @@ export class SimulationEngine {
     returning: false,
   };
   public boat: BoatState = {
-    x: 13.6,
-    z: 12.0,
+    x: 14.2,
+    z: 11.4,
     yaw: 0.65,
     speed: 0,
   };
@@ -232,13 +232,13 @@ export class SimulationEngine {
         b.speed = lerp(b.speed, rowSpd, Math.min(1, dt * 4.5));
         let nextX = b.x + nx * b.speed * dt;
         let nextZ = b.z + nz * b.speed * dt;
-        // Keep rowboat strictly inside deep open water (center 15.5, 9.5, maxR 8.0) — NEVER on land!
+        // Keep rowboat strictly inside carved open lake water (center 15.5, 9.5, maxR 6.8)
         const ldx = nextX - 15.5;
         const ldz = nextZ - 9.5;
         const ld = Math.hypot(ldx, ldz);
-        if (ld > 8.0) {
-          nextX = 15.5 + (ldx / ld) * 8.0;
-          nextZ = 9.5 + (ldz / ld) * 8.0;
+        if (ld > 6.8) {
+          nextX = 15.5 + (ldx / ld) * 6.8;
+          nextZ = 9.5 + (ldz / ld) * 6.8;
         }
         b.x = nextX;
         b.z = nextZ;
@@ -248,7 +248,7 @@ export class SimulationEngine {
       }
       this.player.x = b.x;
       this.player.z = b.z;
-      this.player.y = 0.42;
+      this.player.y = 0.02;
       this.player.yaw = b.yaw;
       this.player.speed = b.speed;
       this.player.hopY = 0;
