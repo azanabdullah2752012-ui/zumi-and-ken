@@ -117,7 +117,71 @@ export class WorldAmbience {
     this.windGain?.gain.setTargetAtTime(0.08 + windStrength * 0.34, now, 0.4);
     this.rainGain?.gain.setTargetAtTime(0.0001 + rainIntensity * 0.42, now, 0.35);
     this.pondGain?.gain.setTargetAtTime(zone === 'pond' ? 0.32 : 0.02, now, 0.5);
-    this.woodGain?.gain.setTargetAtTime(zone === 'woodland' ? 0.38 : 0.03, now, 0.5);
+    this.woodGain?.gain.setTargetAtTime(
+      zone === 'woodland' || zone === 'starlight_orchard' ? 0.36 : zone === 'crystal_grotto' ? 0.22 : 0.03,
+      now,
+      0.5
+    );
+  }
+
+  /** High-quality lush celesta / kalimba one-shot SFX for joyful interactions. */
+  playSfx(kind: 'chocolate' | 'shard' | 'pet' | 'wish' | 'travel' | 'cocoa'): void {
+    if (!this.enabled || !this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const note = (freq: number, delay: number, dur: number, vol: number, type: OscillatorType = 'sine') => {
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const overGain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(freq * 2, now + delay);
+
+      gain.gain.setValueAtTime(0.0001, now + delay);
+      gain.gain.linearRampToValueAtTime(vol, now + delay + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+
+      overGain.gain.setValueAtTime(0.18, now + delay);
+      overGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur * 0.6);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      overGain.connect(gain);
+      gain.connect(this.master!);
+
+      osc.start(now + delay);
+      overtone.start(now + delay);
+      osc.stop(now + delay + dur + 0.04);
+      overtone.stop(now + delay + dur + 0.04);
+    };
+
+    if (kind === 'chocolate') {
+      note(587.33, 0, 0.42, 0.085, 'triangle'); // D5
+      note(783.99, 0.08, 0.52, 0.08, 'sine');   // G5
+      note(1046.5, 0.16, 0.7, 0.06, 'sine');    // C6
+    } else if (kind === 'shard') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        note(f, i * 0.065, 0.85, 0.068, 'sine');
+      });
+    } else if (kind === 'pet') {
+      note(440.0, 0, 0.24, 0.055, 'sine');
+      note(554.37, 0.06, 0.34, 0.055, 'sine');
+    } else if (kind === 'wish') {
+      [392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
+        note(f, i * 0.05, 1.35, 0.058, 'sine');
+      });
+    } else if (kind === 'travel') {
+      note(329.63, 0, 0.45, 0.065, 'triangle');
+      note(493.88, 0.07, 0.55, 0.06, 'sine');
+      note(659.25, 0.14, 0.65, 0.055, 'sine');
+    } else if (kind === 'cocoa') {
+      note(392.0, 0, 0.38, 0.06, 'triangle');
+      note(523.25, 0.09, 0.55, 0.065, 'sine');
+    }
   }
 
   private playAmbientNote(): void {

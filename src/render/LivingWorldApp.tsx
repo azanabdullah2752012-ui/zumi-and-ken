@@ -330,21 +330,23 @@ export function LivingWorldApp() {
   }, []);
 
   const handleShardCollect = useCallback((count: number) => {
+    ambience.playSfx('shard');
     if (count >= STAR_SHARDS.length) {
       showToast('All 12 Star Shards found! The valley sky glows for you ♥');
     } else {
       showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
     }
-  }, [showToast]);
+  }, [ambience, showToast]);
 
   const handleChocolateCollect = useCallback((choco: ChocolateDef, count: number) => {
+    ambience.playSfx('chocolate');
     const fav = choco.favoriteBy === 'zumi' ? " — Zumi's favorite!" : choco.favoriteBy === 'ken' ? " — Ken's favorite!" : '';
     if (count >= CHOCOLATES.length) {
       showToast(`Found ${choco.name}! All ${CHOCOLATES.length} chocolates collected! ♥`);
     } else {
       showToast(`Found ${choco.name}${fav} (${count}/${CHOCOLATES.length})`);
     }
-  }, [showToast]);
+  }, [ambience, showToast]);
 
   const handleSavePhoto = useCallback(() => {
     const canvas = document.querySelector('.lw-canvas canvas') as HTMLCanvasElement | null;
@@ -367,18 +369,22 @@ export function LivingWorldApp() {
     const id = hud.nearestId;
     const name = hud.nearestName;
     if (kind === 'pet') {
+      ambience.playSfx('pet');
       playerActionRef.current = { state: 'pet', timer: 0.9 };
       sim.interactPet(id);
       showToast(`Petted ${name} softly!`);
     } else if (kind === 'treat') {
+      ambience.playSfx('chocolate');
       playerActionRef.current = { state: 'pet', timer: 0.85 };
       sim.interactTreat(id);
       showToast(`Gave ${name} a warm starlight treat!`);
     } else if (kind === 'cuddle') {
+      ambience.playSfx('wish');
       playerActionRef.current = { state: 'pet', timer: 1.2 };
       sim.interactCuddle(id);
       showToast(`Cuddling ${name} ♥`);
     } else if (kind === 'play') {
+      ambience.playSfx('cocoa');
       playerActionRef.current = { state: 'call', timer: 0.7 };
       sim.interactPlaySpin(id);
       showToast(`${name} did a happy spin!`);
@@ -386,7 +392,7 @@ export function LivingWorldApp() {
       const res = sim.toggleStay(id);
       showToast(res.staying ? `${name} is waiting right here` : `${name} is roaming freely again`);
     }
-  }, [hud.nearestId, hud.nearestName, showToast, sim]);
+  }, [ambience, hud.nearestId, hud.nearestName, showToast, sim]);
 
   const handleContextInteract = useCallback(() => {
     if (telescopeOn) {
@@ -432,12 +438,14 @@ export function LivingWorldApp() {
       } else if (item.kind === 'signpost') {
         showToast('N: Lookout · NW: Starlight Orchard · NE: Crystal Arch · SW: Cocoa Meadow · SE: Lake');
       } else if (item.kind === 'choco_fountain') {
+        ambience.playSfx('cocoa');
         playerActionRef.current = { state: 'picnic', timer: 2.8 };
         sim.chocoSteamTimer = 10;
         sim.agents.zumi.hopTimer = 0.8;
         sim.agents.ken.hopTimer = 0.6;
         showToast('Sipped warm velvet cocoa from the Chocolate Fountain!');
       } else if (item.kind === 'choco_table') {
+        ambience.playSfx('chocolate');
         playerActionRef.current = { state: 'pet', timer: 1.6 };
         sim.interactCallBoth();
         sim.agents.zumi.lastSpeech = 'Strawberry truffle!';
@@ -446,12 +454,14 @@ export function LivingWorldApp() {
         sim.agents.ken.speechTimer = 2.8;
         showToast('Sharing chocolates with Zumi & Ken at the Tasting Table! ♥');
       } else if (item.kind === 'wishing_well') {
+        ambience.playSfx('wish');
         playerActionRef.current = { state: 'call', timer: 1.2 };
         sim.wishBurstTimer = 4.5;
         const msg = WISH_MESSAGES[sim.storyIndex % WISH_MESSAGES.length];
         sim.storyIndex += 1;
         showToast(msg);
       } else if (item.kind === 'crystal_arch') {
+        ambience.playSfx('wish');
         playerActionRef.current = { state: 'call', timer: 1.4 };
         sim.wishBurstTimer = 3.5;
         sim.agents.zumi.happyTimer = 2.2;
@@ -466,6 +476,7 @@ export function LivingWorldApp() {
         showToast(mail[sim.storyIndex % mail.length]);
         sim.storyIndex += 1;
       } else if (item.kind === 'tea_table') {
+        ambience.playSfx('cocoa');
         playerActionRef.current = { state: 'picnic', timer: 2.8 };
         sim.teaSteamTimer = 14;
         sim.interactCallBoth();
@@ -496,8 +507,9 @@ export function LivingWorldApp() {
       return;
     }
     playerActionRef.current = { state: 'pet', timer: 0.9 };
+    ambience.playSfx('pet');
     sim.interactPet();
-  }, [showToast, sim, telescopeOn]);
+  }, [ambience, showToast, sim, telescopeOn]);
 
   const handleTossBall = useCallback(() => {
     const yaw = cameraYawRef.current;
@@ -684,9 +696,10 @@ export function LivingWorldApp() {
     sim.agents.ken.z = z + 1.2;
     sim.agents.zumi.staying = false;
     sim.agents.ken.staying = false;
+    ambience.playSfx('travel');
     setMapOpen(false);
     showToast(`Traveled to ${label} with Zumi & Ken!`);
-  }, [showToast, sim]);
+  }, [ambience, showToast, sim]);
 
   return (
     <div className={`lw-shell ${hud.isNight ? 'is-night' : ''}`}>
