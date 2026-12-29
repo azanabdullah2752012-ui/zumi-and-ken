@@ -873,7 +873,9 @@ export function LivingWorldApp() {
       {cameraMode === 'follow' && (hud.promptLabel || hud.isRidingKen) && !telescopeOn && (
         <button
           type="button"
-          className={`lw-prompt-card ${perspective === 'first' ? 'is-fps' : ''}`}
+          className={`lw-prompt-card ${perspective === 'first' ? 'is-fps' : ''} ${
+            !photoMode && !hud.isRidingKen && !hud.isSitting && hud.nearestDist <= 4.2 ? 'is-raised' : ''
+          }`}
           onClick={hud.isRidingKen ? handleToggleRide : handleContextInteract}
         >
           <span className="lw-key-badge">{hud.isRidingKen ? 'R' : 'E'}</span>
