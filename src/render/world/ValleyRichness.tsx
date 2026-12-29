@@ -36,11 +36,6 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
   const grassRef = useRef<THREE.InstancedMesh>(null);
   const flowerRef = useRef<THREE.InstancedMesh>(null);
   const petalRef = useRef<THREE.InstancedMesh>(null);
-  const boatRef = useRef<THREE.Group>(null);
-  const leftOarRef = useRef<THREE.Group>(null);
-  const rightOarRef = useRef<THREE.Group>(null);
-  const wakeRef = useRef<THREE.Mesh>(null);
-  const koiGroupRef = useRef<THREE.Group>(null);
   const campEmberRef = useRef<THREE.MeshStandardMaterial>(null);
   const campLightRef = useRef<THREE.PointLight>(null);
   const fairyBulbRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
@@ -172,36 +167,6 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const t = state.clock.getElapsedTime();
     const L = sim.clock.sampleLighting();
 
-    if (boatRef.current) {
-      const b = sim.boat;
-      const moving = b.speed > 0.2;
-      boatRef.current.position.set(b.x, -0.06 + Math.sin(t * (moving ? 3.2 : 1.1)) * 0.022, b.z);
-      boatRef.current.rotation.set(moving ? -0.03 : 0, b.yaw, Math.sin(t * 0.9) * 0.03);
-      // Animate both wooden oars sweeping back & forth cleanly with player's rowing arms!
-      const stroke = moving ? Math.sin(t * (b.speed > 6 ? 8.2 : 5.4)) : 0;
-      if (leftOarRef.current) {
-        leftOarRef.current.rotation.y = stroke * 0.58;
-        leftOarRef.current.rotation.x = moving ? Math.cos(t * (b.speed > 6 ? 8.2 : 5.4)) * 0.14 : 0;
-      }
-      if (rightOarRef.current) {
-        rightOarRef.current.rotation.y = -stroke * 0.58;
-        rightOarRef.current.rotation.x = moving ? Math.cos(t * (b.speed > 6 ? 8.2 : 5.4)) * 0.14 : 0;
-      }
-      if (wakeRef.current) {
-        wakeRef.current.visible = moving;
-        const pulse = (t * 1.8) % 1;
-        wakeRef.current.scale.setScalar(0.8 + pulse * 0.9);
-        (wakeRef.current.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.5 - pulse * 0.5);
-      }
-    }
-    if (koiGroupRef.current) {
-      koiGroupRef.current.children.forEach((fish, i) => {
-        const ang = t * (0.42 + i * 0.1) + i * 1.5;
-        const r = 2.8 + (i % 3) * 1.3;
-        fish.position.set(15.5 + Math.cos(ang) * r, -0.16, 9.5 + Math.sin(ang) * r);
-        fish.rotation.y = -ang;
-      });
-    }
     if (campEmberRef.current) {
       campEmberRef.current.emissiveIntensity = 1.1 + Math.sin(t * 6.5) * 0.35;
     }
@@ -339,83 +304,6 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
           />
         </mesh>
       ))}
-
-      {/* Pond Wooden Pier, Bobbing Rowboat & Circling Koi Fish */}
-      <group position={[11.2, 0.22, 12.1]} rotation={[0, -0.45, 0]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[1.6, 0.12, 2.8]} />
-          <meshStandardMaterial color="#B58152" roughness={0.88} />
-        </mesh>
-        {[[-0.65, -1.1], [0.65, -1.1], [-0.65, 1.1], [0.65, 1.1]].map(([px, pz], i) => (
-          <mesh key={i} position={[px, -0.22, pz]} castShadow>
-            <cylinderGeometry args={[0.08, 0.08, 0.72, 6]} />
-            <meshStandardMaterial color="#7C5236" roughness={0.92} />
-          </mesh>
-        ))}
-      </group>
-      {/* Solid Cozy Wooden Rowboat with Floor Planks, Gunwales, Sweeping Oars & Wake */}
-      <group ref={boatRef} position={[14.2, -0.06, 11.4]} rotation={[0, 0.65, 0]}>
-        {/* Solid Planked Floor Deck (clearly above water!) */}
-        <mesh position={[0, 0.02, 0]} receiveShadow castShadow>
-          <boxGeometry args={[1.32, 0.14, 2.38]} />
-          <meshStandardMaterial color="#8F5D38" roughness={0.9} />
-        </mesh>
-        {/* Solid Left & Right Side Hull Walls */}
-        {[-0.64, 0.64].map((sx, i) => (
-          <mesh key={`hull-${i}`} position={[sx, 0.16, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.14, 0.42, 2.42]} />
-            <meshStandardMaterial color="#B0784B" roughness={0.86} />
-          </mesh>
-        ))}
-        {/* Tapered Bow (Front) & Stern (Back) Caps */}
-        <mesh position={[0, 0.16, 1.24]} castShadow receiveShadow>
-          <boxGeometry args={[1.18, 0.42, 0.24]} />
-          <meshStandardMaterial color="#B0784B" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.18, -1.24]} castShadow receiveShadow>
-          <boxGeometry args={[1.26, 0.44, 0.2]} />
-          <meshStandardMaterial color="#9E6A40" roughness={0.88} />
-        </mesh>
-        {/* Raised Cross Seat Bench */}
-        <mesh position={[0, 0.22, -0.18]} castShadow receiveShadow>
-          <boxGeometry args={[1.22, 0.09, 0.42]} />
-          <meshStandardMaterial color="#CFA06A" roughness={0.84} />
-        </mesh>
-        {/* Left & Right Animated Wooden Oars with Paddles */}
-        <group ref={leftOarRef} position={[-0.72, 0.34, 0.06]}>
-          <mesh position={[-0.48, -0.1, 0]} rotation={[0, 0, Math.PI * 0.42]} castShadow>
-            <cylinderGeometry args={[0.028, 0.028, 1.25, 6]} />
-            <meshStandardMaterial color="#7C5234" roughness={0.9} />
-          </mesh>
-          <mesh position={[-0.98, -0.22, 0]} rotation={[0, 0, Math.PI * 0.42]}>
-            <boxGeometry args={[0.16, 0.36, 0.04]} />
-            <meshStandardMaterial color="#C8945C" roughness={0.84} />
-          </mesh>
-        </group>
-        <group ref={rightOarRef} position={[0.72, 0.34, 0.06]}>
-          <mesh position={[0.48, -0.1, 0]} rotation={[0, 0, -Math.PI * 0.42]} castShadow>
-            <cylinderGeometry args={[0.028, 0.028, 1.25, 6]} />
-            <meshStandardMaterial color="#7C5234" roughness={0.9} />
-          </mesh>
-          <mesh position={[0.98, -0.22, 0]} rotation={[0, 0, -Math.PI * 0.42]}>
-            <boxGeometry args={[0.16, 0.36, 0.04]} />
-            <meshStandardMaterial color="#C8945C" roughness={0.84} />
-          </mesh>
-        </group>
-        {/* Expanding Water Wake Ring behind Stern */}
-        <mesh ref={wakeRef} position={[0, -0.1, -1.55]} rotation={[-Math.PI * 0.5, 0, 0]} visible={false}>
-          <ringGeometry args={[0.55, 0.72, 24]} />
-          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.45} />
-        </mesh>
-      </group>
-      <group ref={koiGroupRef}>
-        {['#FF9A5C', '#FFF0D8', '#FF7868', '#FFD068', '#FF9A5C'].map((c, i) => (
-          <mesh key={i} scale={[1.6, 0.4, 0.65]}>
-            <sphereGeometry args={[0.16, 8, 6]} />
-            <meshStandardMaterial color={c} roughness={0.4} />
-          </mesh>
-        ))}
-      </group>
 
       {/* Drifting Cherry / Wisteria Petals */}
       <instancedMesh ref={petalRef} args={[undefined, undefined, PETAL_COUNT]}>

@@ -1,9 +1,22 @@
 /**
- * Single source of truth for valley terrain height and soft bounds.
- * Pure TypeScript — shared by SimulationEngine, NavGrid, BlockoutValley, and HybridCamera.
+ * Single source of truth for valley terrain height, exact lake basin math, and soft bounds.
+ * Pure TypeScript — shared by SimulationEngine, NavGrid, CrystalLake, LivingValley, and HybridCamera.
  */
 export const WORLD_HALF_SIZE = 36;
 export const WORLD_PLAY_RADIUS = 31;
+
+// Exact shared lake geometry constants — guarantees water NEVER floods dry banks!
+export const LAKE_CENTER_X = 15.5;
+export const LAKE_CENTER_Z = 9.5;
+export const LAKE_WATER_Y = -0.35;
+export const LAKE_SHORE_RADIUS = 9.8; // Bank crosses WATER_Y inside this radius
+export const LAKE_BED_Y = -1.65;
+export const LAKE_BOAT_MAX_R = 7.4;   // Strictly inside open water (zero rowing on land!)
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 export function getTerrainHeight(x: number, z: number): number {
   // Subtle gentle rolling valley meadow + slightly raised scenic lookout ridge in the north
@@ -11,15 +24,25 @@ export function getTerrainHeight(x: number, z: number): number {
   const micro = Math.sin(x * 0.21 + 1.2) * Math.sin(z * 0.19 - 0.5) * 0.14;
   const lookoutDist = Math.hypot(x - 0, z + 21);
   const lookoutHill = Math.max(0, 1 - lookoutDist / 12) ** 2 * 2.4;
-  // Carved tranquil valley lake in the east-south quadrant (dry bank at r >= 9.3m, submerged inside r < 8.8m)
-  const pondDist = Math.hypot(x - 15.5, z - 9.5);
-  const t = Math.max(0, Math.min(1, (9.8 - pondDist) / 2.2));
-  const pondDip = t * t * (3 - 2 * t) * 1.45;
+
   // Flat clearing around Cozy Home (-14, -9) and central Open Meadow (0, 0)
   const homeFlat = Math.max(0, 1 - Math.hypot(x + 14, z + 9) / 8.5);
   const meadowFlat = Math.max(0, 1 - Math.hypot(x, z) / 8.0);
   const flatten = Math.max(homeFlat, meadowFlat);
-  return (gentle + micro) * (1 - flatten * 0.8) + lookoutHill - pondDip;
+  const landH = (gentle + micro) * (1 - flatten * 0.8) + lookoutHill;
+
+  // Mathematically exact lake bowl:
+  //   r >= 12.0 -> normal rolling valley land
+  //   r 9.8..12.0 -> gently levels to dry sandy bank (>= +0.08, strictly ABOVE LAKE_WATER_Y = -0.35!)
+  //   r 7.2..9.8 -> smooth carve down into submerged pebble bed
+  //   r <= 7.2 -> flat deep lake bed (-1.65)
+  const lakeD = Math.hypot(x - LAKE_CENTER_X, z - LAKE_CENTER_Z);
+  if (lakeD >= 12.8) return landH;
+
+  const bankMask = 1 - smoothstep(10.0, 12.8, lakeD);
+  const leveledBank = Math.max(0.14, landH) * (1 - bankMask) + 0.14 * bankMask;
+  const bowl = 1 - smoothstep(7.0, 9.9, lakeD);
+  return leveledBank * (1 - bowl) + LAKE_BED_Y * bowl;
 }
 
 export function isInsidePlayBounds(x: number, z: number): boolean {

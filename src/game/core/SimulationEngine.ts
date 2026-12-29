@@ -2,7 +2,14 @@ import { createWorldRngBank, RngStream, WorldRngBank } from './SeededRng';
 import { WorldClock } from './WorldClock';
 import { WeatherSystem } from '../world/WeatherSystem';
 import { CircleObstacle, NavGrid } from '../navigation/NavGrid';
-import { clampToPlayBounds, getTerrainHeight } from '../world/TerrainHeightfield';
+import {
+  clampToPlayBounds,
+  getTerrainHeight,
+  LAKE_BOAT_MAX_R,
+  LAKE_CENTER_X,
+  LAKE_CENTER_Z,
+  LAKE_WATER_Y,
+} from '../world/TerrainHeightfield';
 import { getWalkableFloorHeight, STRUCTURE_WALLS, resolveStructureWalls } from '../world/StructureRegistry';
 import { WORLD_CIRCLE_COLLIDERS, WORLD_RECT_COLLIDERS } from '../world/WorldColliders';
 import { ZONES } from '../world/ZoneRegistry';
@@ -119,8 +126,8 @@ export class SimulationEngine {
     returning: false,
   };
   public boat: BoatState = {
-    x: 14.2,
-    z: 11.4,
+    x: 13.2,
+    z: 10.6,
     yaw: 0.65,
     speed: 0,
   };
@@ -232,13 +239,13 @@ export class SimulationEngine {
         b.speed = lerp(b.speed, rowSpd, Math.min(1, dt * 4.5));
         let nextX = b.x + nx * b.speed * dt;
         let nextZ = b.z + nz * b.speed * dt;
-        // Keep rowboat strictly inside carved open lake water (center 15.5, 9.5, maxR 6.8)
-        const ldx = nextX - 15.5;
-        const ldz = nextZ - 9.5;
+        // Keep rowboat strictly inside carved open lake water (ZERO rowing on land!)
+        const ldx = nextX - LAKE_CENTER_X;
+        const ldz = nextZ - LAKE_CENTER_Z;
         const ld = Math.hypot(ldx, ldz);
-        if (ld > 6.8) {
-          nextX = 15.5 + (ldx / ld) * 6.8;
-          nextZ = 9.5 + (ldz / ld) * 6.8;
+        if (ld > LAKE_BOAT_MAX_R) {
+          nextX = LAKE_CENTER_X + (ldx / ld) * LAKE_BOAT_MAX_R;
+          nextZ = LAKE_CENTER_Z + (ldz / ld) * LAKE_BOAT_MAX_R;
         }
         b.x = nextX;
         b.z = nextZ;
@@ -248,7 +255,7 @@ export class SimulationEngine {
       }
       this.player.x = b.x;
       this.player.z = b.z;
-      this.player.y = 0.02;
+      this.player.y = LAKE_WATER_Y + 0.16;
       this.player.yaw = b.yaw;
       this.player.speed = b.speed;
       this.player.hopY = 0;

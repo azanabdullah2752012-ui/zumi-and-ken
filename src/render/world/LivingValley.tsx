@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { getTerrainHeight, WORLD_HALF_SIZE } from '../../game/world/TerrainHeightfield';
 import type { SimulationEngine } from '../../game/core/SimulationEngine';
 import { ExplorableStructures } from './ExplorableStructures';
+import { CrystalLake } from './CrystalLake';
 import { ValleyRichness } from './ValleyRichness';
 
 const GRASS_COUNT = 520;
@@ -41,9 +42,6 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
   const sunMeshRef = useRef<THREE.Mesh>(null);
   const moonMeshRef = useRef<THREE.Mesh>(null);
   const starsMatRef = useRef<THREE.PointsMaterial>(null);
-  const pondMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const pondMeshRef = useRef<THREE.Mesh>(null);
-  const bridgeLightRef = useRef<THREE.PointLight>(null);
 
   const grassARef = useRef<THREE.InstancedMesh>(null);
   const grassBRef = useRef<THREE.InstancedMesh>(null);
@@ -55,7 +53,6 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
   const rainMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const cloudsRef = useRef<THREE.Group>(null);
   const treesGroupRef = useRef<THREE.Group>(null);
-  const reedsGroupRef = useRef<THREE.Group>(null);
   const lanternBulbRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const gardenBloomRefs = useRef<(THREE.Group | null)[]>([]);
 
@@ -372,7 +369,6 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     if (starsMatRef.current) {
       starsMatRef.current.opacity = Math.max(0, L.fireflyAlpha * 0.98 * (1 - W.cloudCover * 0.65));
     }
-    if (bridgeLightRef.current) bridgeLightRef.current.intensity = L.lanternIntensity * 0.7;
     lanternBulbRefs.current.forEach((m, i) => {
       if (!m) return;
       const on = sim.lanternsOn[i] !== false;
@@ -385,13 +381,6 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const s = 0.52 + stage * 0.32;
       g.scale.set(s, s, s);
     });
-
-    if (pondMeshRef.current) {
-      pondMeshRef.current.position.y = -0.18 + Math.sin(t * 1.2) * 0.012;
-    }
-    if (pondMatRef.current) {
-      pondMatRef.current.roughness = 0.18 + W.rainIntensity * 0.16;
-    }
 
     // Wind-responsive crossed multi-blade grass tufts
     if (grassARef.current && grassBRef.current) {
@@ -429,13 +418,6 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const wAmp = 0.012 + W.windStrength * 0.04;
       treesGroupRef.current.children.forEach((child, idx) => {
         child.rotation.z = Math.sin(t * 1.25 + idx * 0.9) * wAmp;
-      });
-    }
-
-    if (reedsGroupRef.current) {
-      const rAmp = 0.06 + W.windStrength * 0.22;
-      reedsGroupRef.current.children.forEach((child, idx) => {
-        child.rotation.x = Math.sin(t * 2.1 + idx) * rAmp;
       });
     }
 
@@ -672,64 +654,8 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         </mesh>
       </group>
 
-      {/* 3. TRANQUIL LAKE — tucked cleanly below dry shoreline rim (y = -0.18) */}
-      <group>
-        <mesh ref={pondMeshRef} position={[15.5, -0.18, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
-          <circleGeometry args={[9.5, 64]} />
-          <meshStandardMaterial ref={pondMatRef} color="#52B8D8" roughness={0.16} metalness={0.12} transparent opacity={0.9} />
-        </mesh>
-
-        {/* Curved Wooden Arch Footbridge */}
-        <group position={[9.4, 0.16, 5.2]} rotation={[0, -0.58, 0]}>
-          {[-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].map((bx, i) => {
-            const archY = Math.cos((bx / 1.8) * Math.PI * 0.45) * 0.48;
-            return (
-              <mesh key={i} position={[bx, archY, 0]} castShadow receiveShadow>
-                <boxGeometry args={[0.52, 0.12, 1.9]} />
-                <meshStandardMaterial color="#B58152" roughness={0.88} />
-              </mesh>
-            );
-          })}
-          {[-0.85, 0.85].map((rz, i) => (
-            <mesh key={i} position={[0, -0.52, rz]} rotation={[0, 0, Math.PI * 0.175]} castShadow>
-              <torusGeometry args={[1.72, 0.06, 8, 24, Math.PI * 0.65]} />
-              <meshStandardMaterial color="#8A5C3C" roughness={0.9} />
-            </mesh>
-          ))}
-          <pointLight ref={bridgeLightRef} position={[0, 1.2, 0]} color="#FFC87A" distance={8} intensity={0.2} />
-        </group>
-
-        {/* Rounded River Boulders */}
-        {[[6.8, 7.6, 0.62], [7.3, 9.2, 0.48], [18.8, 6.8, 0.72], [17.4, 12.2, 0.56], [10.4, 13.6, 0.6]].map(([rx, rz, s], i) => (
-          <mesh key={i} position={[rx, getTerrainHeight(rx, rz) + s * 0.25, rz]} scale={[1.2, 0.72, 1]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[s, 1]} />
-            <meshStandardMaterial color={i % 2 === 0 ? '#B8B4AA' : '#A4A096'} roughness={0.92} />
-          </mesh>
-        ))}
-
-        {/* Raised Visible Lily Pads & Pink Lotus Blooms floating cleanly on lake surface */}
-        {[[13.4, 7.6], [15.8, 8.8], [14.2, 10.6], [17.4, 7.4]].map(([lx, lz], i) => (
-          <group key={i} position={[lx, -0.15, lz]}>
-            <mesh rotation={[-Math.PI * 0.5, 0, i * 1.1]}>
-              <circleGeometry args={[0.72, 16]} />
-              <meshStandardMaterial color="#55B064" roughness={0.78} />
-            </mesh>
-            <mesh position={[0.08, 0.12, 0]}>
-              <dodecahedronGeometry args={[0.2, 1]} />
-              <meshStandardMaterial color={i % 2 === 0 ? '#FFB8DE' : '#FFF4F8'} roughness={0.6} />
-            </mesh>
-          </group>
-        ))}
-
-        <group ref={reedsGroupRef}>
-          {[[7.8, 5.4], [8.2, 5.9], [17.8, 5.6], [18.2, 6.2], [16.5, 12.6], [9.2, 11.8]].map(([rx, rz], i) => (
-            <mesh key={i} position={[rx, getTerrainHeight(rx, rz) + 0.55, rz]}>
-              <cylinderGeometry args={[0.032, 0.05, 1.25, 5]} />
-              <meshStandardMaterial color="#6D9B46" roughness={0.9} />
-            </mesh>
-          ))}
-        </group>
-      </group>
+      {/* 3. CRYSTAL LAKE — ground-up GLSL shader water, grounded pier, rowboat, reeds & koi */}
+      <CrystalLake sim={sim} />
 
       {/* 4. GARDEN — raised beds, lavender hedges & wooden perimeter fence */}
       <group position={[-11, getTerrainHeight(-11, 10), 10]}>
