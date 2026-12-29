@@ -12,6 +12,7 @@ export interface WorldSaveData {
   weatherTarget: WeatherId;
   collectedShards: number[];
   collectedChocolates?: number[];
+  bondPoints?: number;
   gardenGrowth: number[];
   lanternsOn: boolean[];
   mushroomLampOn: boolean;
@@ -30,6 +31,7 @@ export function serializeWorld(sim: SimulationEngine): WorldSaveData {
     weatherTarget: sim.weather.state.target,
     collectedShards: Array.from(sim.collectedShards),
     collectedChocolates: Array.from(sim.collectedChocolates),
+    bondPoints: sim.bondPoints,
     gardenGrowth: [...sim.gardenGrowth],
     lanternsOn: [...sim.lanternsOn],
     mushroomLampOn: sim.mushroomLampOn,
@@ -65,6 +67,9 @@ export function applySave(sim: SimulationEngine, data: WorldSaveData): void {
     sim.collectedChocolates = new Set(
       data.collectedChocolates.filter((n) => Number.isInteger(n) && n >= 0 && n < 24)
     );
+  }
+  if (typeof data.bondPoints === 'number' && Number.isFinite(data.bondPoints) && data.bondPoints >= 0) {
+    sim.bondPoints = Math.round(data.bondPoints);
   }
   if (data.gardenGrowth.length === 2) {
     sim.gardenGrowth = data.gardenGrowth.map((v) => Math.max(0, Math.min(3, Math.round(v))));

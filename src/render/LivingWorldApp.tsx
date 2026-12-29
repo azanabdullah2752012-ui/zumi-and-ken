@@ -540,6 +540,22 @@ export function LivingWorldApp() {
     showToast('Tossed the fetch ball!');
   }, [showToast, sim]);
 
+  const handleGiftChocolate = useCallback(
+    (targetId: 'zumi' | 'ken', choco: ChocolateDef) => {
+      const isFav = choco.favoriteBy === targetId;
+      sim.giveChocolateToPet(targetId, choco.name, isFav);
+      ambience.playSfx(isFav ? 'chocolate' : 'pet');
+      const petName = targetId === 'zumi' ? 'Zumi' : 'Ken';
+      showToast(
+        isFav
+          ? `${petName} LOVED ${choco.name}! (+5 ♥ Bond)`
+          : `Shared ${choco.name} with ${petName}! (+2 ♥ Bond)`
+      );
+      saveWorld(sim);
+    },
+    [ambience, showToast, sim]
+  );
+
   const handleToggleRide = useCallback(() => {
     const wasRiding = sim.player.ridingKen;
     const nowRiding = sim.toggleRideKen();
@@ -851,14 +867,32 @@ export function LivingWorldApp() {
           <div className="lw-journal-meta">
             <span>Shards: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
             <span>Chocolates: <b>{hud.chocoCount}/{CHOCOLATES.length}</b></span>
+            <span>♥ <b>{hud.bondPoints}</b></span>
           </div>
           <div className="lw-journal-list">
             {CHOCOLATES.map((c) => {
               const found = sim.collectedChocolates.has(c.id);
               return (
-                <div key={`ch-${c.id}`} className={`lw-journal-item ${found ? 'is-found' : ''}`}>
-                  <span>{found ? '🍫' : '○'}</span>
-                  <span>{found ? c.name : c.hint}</span>
+                <div key={`ch-${c.id}`} className={`lw-journal-item ${found ? 'is-found is-giftable' : ''}`}>
+                  <div className="lw-journal-item-main">
+                    <span>{found ? '🍫' : '○'}</span>
+                    <span>
+                      {found ? c.name : c.hint}
+                      {found && c.favoriteBy && (
+                        <em className="lw-fav-tag"> ({c.favoriteBy === 'zumi' ? 'Zumi fav' : 'Ken fav'})</em>
+                      )}
+                    </span>
+                  </div>
+                  {found && (
+                    <div className="lw-journal-gift-row">
+                      <button type="button" className="lw-gift-btn" onClick={() => handleGiftChocolate('zumi', c)}>
+                        → Zumi
+                      </button>
+                      <button type="button" className="lw-gift-btn" onClick={() => handleGiftChocolate('ken', c)}>
+                        → Ken
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -293,6 +293,47 @@
   opacity: 0.72;
 }
 
+.lw-journal-item.is-giftable {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.lw-journal-item-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lw-fav-tag {
+  font-style: normal;
+  font-size: 11px;
+  color: #a85598;
+  font-weight: 600;
+}
+
+.lw-journal-gift-row {
+  display: flex;
+  gap: 6px;
+  padding-left: 18px;
+}
+
+.lw-gift-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 72, 168, 0.28);
+  background: rgba(255, 250, 255, 0.85);
+  color: #543284;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lw-gift-btn:hover {
+  background: #6d48a8;
+  color: #fff;
+}
+
 .lw-journal-item.is-found {
   opacity: 1;
   font-weight: 700;
@@ -307,6 +348,21 @@
 
 .lw-shell.is-night .lw-journal-item.is-found {
   color: #ffe484;
+}
+
+.lw-shell.is-night .lw-fav-tag {
+  color: #e6a8dc;
+}
+
+.lw-shell.is-night .lw-gift-btn {
+  background: rgba(58, 42, 86, 0.85);
+  border-color: rgba(212, 184, 255, 0.34);
+  color: #f4ebff;
+}
+
+.lw-shell.is-night .lw-gift-btn:hover {
+  background: #8f68d0;
+  color: #fff;
 }
 
 /* Magical Cinematic Bench Moment — soft letterbox tint & warm golden-lavender glow */
