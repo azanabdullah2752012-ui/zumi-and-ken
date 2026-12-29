@@ -83,10 +83,10 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const n = Math.sin(x * 0.14 + z * 0.11) * 0.5 + 0.5;
       tmp.copy(n > 0.66 ? grassWarm : n > 0.3 ? grassClover : grassSage);
 
-      // Gentle sandy shore fading around Pond
-      const pondD = Math.hypot(x - 13, z - 8);
-      if (pondD < 8.6) {
-        const blend = Math.max(0, 1 - Math.max(0, pondD - 5.2) / 3.4);
+      // Gentle sandy shore fading around the Massive Lake
+      const pondD = Math.hypot(x - 15.5, z - 9.5);
+      if (pondD < 12.6) {
+        const blend = Math.max(0, 1 - Math.max(0, pondD - 8.8) / 3.8);
         tmp.lerp(sandShore, blend * 0.85);
       }
 
@@ -136,7 +136,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const r = 2.0 + Math.sqrt(rand()) * 27.5;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      if (Math.hypot(x - 13, z - 8) < 6.8) continue;
+      if (Math.hypot(x - 15.5, z - 9.5) < 10.6) continue;
       if (Math.hypot(x + 14, z + 11.5) < 4.2) continue;
       if (Math.abs(x) < 1.6 && z < 0.5 && z > -20.5) continue;
       if (x < 0.5 && x > -12.5 && z < 0.5 && z > -9 && Math.abs(z + 0.64 * x) / 1.19 < 1.55) continue;
@@ -162,7 +162,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const r = 2.2 + Math.sqrt(rand()) * 22.5;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      if (Math.hypot(x - 13, z - 8) < 7.2) continue;
+      if (Math.hypot(x - 15.5, z - 9.5) < 10.8) continue;
       if (Math.hypot(x + 14, z + 11.5) < 4.1) continue;
       out.push({ x, y: getTerrainHeight(x, z), z, s: 0.8 + rand() * 0.55, phase: rand() * 6.28, col: pal[i % pal.length] });
     }
@@ -676,11 +676,11 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         </mesh>
       </group>
 
-      {/* 3. POND — curved wooden arch footbridge, boulders, elevated lily pads & reeds */}
+      {/* 3. MASSIVE LAKE — curved wooden arch footbridge, shore boulders, lily pads & reeds */}
       <group>
-        <mesh ref={pondMeshRef} position={[13, 0.08, 8]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
-          <circleGeometry args={[5.9, 48]} />
-          <meshStandardMaterial ref={pondMatRef} color="#63C2DB" roughness={0.18} metalness={0.1} transparent opacity={0.88} />
+        <mesh ref={pondMeshRef} position={[15.5, 0.08, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+          <circleGeometry args={[9.8, 64]} />
+          <meshStandardMaterial ref={pondMatRef} color="#58BBD8" roughness={0.16} metalness={0.12} transparent opacity={0.88} />
         </mesh>
 
         {/* Curved Wooden Arch Footbridge */}

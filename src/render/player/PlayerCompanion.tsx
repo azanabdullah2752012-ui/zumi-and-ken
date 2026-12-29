@@ -108,7 +108,7 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
       lArm = -0.78; rArm = -0.78;
       lElb = -0.45; rElb = -0.45;
       headYaw = Math.sin(t * 0.5) * 0.08;
-    } else if (p.sittingBenchId) {
+    } else if (p.sittingBenchId || p.inBoat) {
       // Relaxed seated posture on any valley bench
       bodyY = -0.34 + Math.sin(t * 1.4) * 0.008;
       bodyLean = -0.05;

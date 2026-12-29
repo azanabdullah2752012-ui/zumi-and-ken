@@ -85,6 +85,7 @@ interface HudSnapshot {
   isSitting: boolean;
   sittingBenchId: string | null;
   isRidingKen: boolean;
+  inBoat: boolean;
   nearKen: boolean;
 }
 
@@ -172,8 +173,15 @@ function LivingWorldScene({
       const isNight = sim.clock.phaseId === 'night' || sim.clock.phaseId === 'twilight';
       ambience.update(z.id, sim.weather.state.rainIntensity, sim.weather.state.windStrength, isNight, Boolean(indoor));
       let promptLabel: string | null = null;
-      if (sim.player.sittingBenchId) {
+      const nearBoat =
+        Math.hypot(sim.player.x - sim.boat.x, sim.player.z - sim.boat.z) <= 3.6 ||
+        Math.hypot(sim.player.x - 11.2, sim.player.z - 12.1) <= 3.0;
+      if (sim.player.inBoat) {
+        promptLabel = 'Return to Pier (E)';
+      } else if (sim.player.sittingBenchId) {
         promptLabel = 'Stand Up (E)';
+      } else if (nearBoat && (!interact || interact.kind === 'pier_fish')) {
+        promptLabel = 'Row Lake Boat (E)';
       } else if (interact) {
         if (interact.kind === 'bench') promptLabel = `Sit on ${interact.label} (E)`;
         else if (interact.kind === 'tea_table') promptLabel = 'Brew Tea (E)';
@@ -183,9 +191,14 @@ function LivingWorldScene({
         else if (interact.kind === 'hearth') promptLabel = `${sim.hearthLit ? 'Bank' : 'Light'} Hearth (E)`;
         else if (interact.kind === 'bookshelf') promptLabel = 'Read Story (E)';
         else if (interact.kind === 'telescope') promptLabel = 'Stargaze (E)';
+        else if (interact.kind === 'campfire') promptLabel = 'Warm Up & Roast (E)';
+        else if (interact.kind === 'pier_fish') promptLabel = 'Go Fishing (E)';
+        else if (interact.kind === 'picnic') promptLabel = 'Have Picnic (E)';
+        else if (interact.kind === 'signpost') promptLabel = 'Read Directions (E)';
+        else if (interact.kind === 'mailbox') promptLabel = 'Check Postcard (E)';
       }
       onSnapshot({
-        zoneName: indoor ? `Inside ${indoor.name}` : z.name,
+        zoneName: sim.player.inBoat ? 'Rowing on the Lake' : indoor ? `Inside ${indoor.name}` : z.name,
         phase: sim.clock.phaseLabel,
         weather: sim.weather.label,
         zumiState: sim.agents.zumi.behavior,
@@ -200,6 +213,7 @@ function LivingWorldScene({
         isSitting: Boolean(sim.player.sittingBenchId),
         sittingBenchId: sim.player.sittingBenchId,
         isRidingKen: sim.player.ridingKen,
+        inBoat: sim.player.inBoat,
         nearKen: Math.hypot(sim.player.x - sim.agents.ken.x, sim.player.z - sim.agents.ken.z) <= 4.2,
       });
     }
@@ -288,6 +302,7 @@ export function LivingWorldApp() {
     isSitting: false,
     sittingBenchId: null,
     isRidingKen: false,
+    inBoat: false,
     nearKen: false,
   });
 
@@ -331,15 +346,49 @@ export function LivingWorldApp() {
       setTelescopeOn(false);
       return;
     }
+    if (sim.player.inBoat) {
+      sim.toggleBoardBoat();
+      showToast('Stepped back onto the Lake Pier');
+      return;
+    }
     if (sim.player.sittingBenchId) {
       sim.player.sittingBenchId = null;
       return;
     }
+    const nearBoat =
+      Math.hypot(sim.player.x - sim.boat.x, sim.player.z - sim.boat.z) <= 3.6 ||
+      Math.hypot(sim.player.x - 11.2, sim.player.z - 12.1) <= 3.0;
     const item: InteractableDef | null = findNearestInteractable(sim.player.x, sim.player.z);
+    if (nearBoat && (!item || item.kind === 'pier_fish')) {
+      const ok = sim.toggleBoardBoat();
+      if (ok) {
+        showToast('Rowing the lake boat! WASD to row · Shift to glide fast · E to return');
+        return;
+      }
+    }
     if (item) {
       if (item.kind === 'bench') {
         const sat = sim.sitOnBench(item.id, item.x, item.z, item.yaw ?? 0);
         showToast(sat ? `Resting on ${item.label} — Zumi & Ken are coming over!` : 'Stood up');
+      } else if (item.kind === 'campfire') {
+        showToast('Toasted a golden marshmallow by the campfire! (+Cozy warmth)');
+      } else if (item.kind === 'pier_fish') {
+        const catches = ['Sleepy Golden Koi', 'Shimmering River Pearl', 'Lavender Shell', 'Starlight Pebble', 'Tiny Origami Boat'];
+        const pick = catches[Math.floor(Math.random() * catches.length)];
+        showToast(`Cast your line… Caught: ${pick}!`);
+      } else if (item.kind === 'picnic') {
+        sim.interactCallBoth();
+        showToast('Laid out snacks — calling Zumi & Ken for a meadow picnic!');
+      } else if (item.kind === 'signpost') {
+        showToast('N: Lookout · NW: Cozy Home · NE: Woodland · SW: Garden · SE: Massive Lake');
+      } else if (item.kind === 'mailbox') {
+        const mail = [
+          'Postcard from Zumi: "Thank you for visiting our valley today!"',
+          'Note from Ken: "…We saved the best bench spot for you."',
+          'Postcard: "Try rowing across the lake at Sunset!"',
+        ];
+        showToast(mail[sim.storyIndex % mail.length]);
+        sim.storyIndex += 1;
       } else if (item.kind === 'tea_table') {
         sim.teaSteamTimer = 14;
         sim.interactCallBoth();
@@ -818,7 +867,9 @@ export function LivingWorldApp() {
               <Users size={14} /><span>Call Both</span>
             </button>
             <span className="lw-hint">
-              {hud.isRidingKen
+              {hud.inBoat
+                ? 'WASD row · Shift glide fast · E return to pier'
+                : hud.isRidingKen
                 ? 'WASD fly · Space up · Z/Ctrl down · Shift dash · R dismount'
                 : perspective === 'first'
                 ? 'WASD move · Drag/Arrows look · E use/sit · F ball · C view'

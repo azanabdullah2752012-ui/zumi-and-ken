@@ -11,9 +11,9 @@ export function getTerrainHeight(x: number, z: number): number {
   const micro = Math.sin(x * 0.21 + 1.2) * Math.sin(z * 0.19 - 0.5) * 0.14;
   const lookoutDist = Math.hypot(x - 0, z + 21);
   const lookoutHill = Math.max(0, 1 - lookoutDist / 12) ** 2 * 2.4;
-  // Gentle shallow pond basin in the east-south
-  const pondDist = Math.hypot(x - 13, z - 8);
-  const pondDip = Math.max(0, 1 - pondDist / 8.5) ** 2 * 0.72;
+  // Massive tranquil valley lake in the east-south quadrant
+  const pondDist = Math.hypot(x - 15.5, z - 9.5);
+  const pondDip = Math.max(0, 1 - pondDist / 12.6) ** 2 * 1.15;
   // Flat clearing around Cozy Home (-14, -9) and central Open Meadow (0, 0)
   const homeFlat = Math.max(0, 1 - Math.hypot(x + 14, z + 9) / 8.5);
   const meadowFlat = Math.max(0, 1 - Math.hypot(x, z) / 8.0);

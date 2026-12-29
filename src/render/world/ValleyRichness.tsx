@@ -13,7 +13,7 @@ interface ValleyRichnessProps {
 }
 
 function isOnClearZone(x: number, z: number): boolean {
-  if (Math.hypot(x - 13, z - 8) < 6.9) return true;          // Pond
+  if (Math.hypot(x - 15.5, z - 9.5) < 10.8) return true;      // Massive Lake
   if (Math.abs(x + 14) < 4.5 && Math.abs(z + 11.5) < 4.0) return true; // Cozy Home
   if (Math.abs(x - 16.5) < 3.9 && Math.abs(z + 13.5) < 3.5) return true; // Woodland Cottage
   if (Math.abs(x + 11.2) < 3.6 && Math.abs(z - 14.0) < 3.0) return true; // Garden Shelter
@@ -170,14 +170,16 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const L = sim.clock.sampleLighting();
 
     if (boatRef.current) {
-      boatRef.current.position.y = 0.14 + Math.sin(t * 1.1) * 0.035;
-      boatRef.current.rotation.z = Math.sin(t * 0.85) * 0.04;
+      const b = sim.boat;
+      const moving = b.speed > 0.2;
+      boatRef.current.position.set(b.x, 0.14 + Math.sin(t * (moving ? 3.2 : 1.1)) * 0.035, b.z);
+      boatRef.current.rotation.set(moving ? -0.04 : 0, b.yaw, Math.sin(t * 0.85) * 0.04);
     }
     if (koiGroupRef.current) {
       koiGroupRef.current.children.forEach((fish, i) => {
-        const ang = t * (0.45 + i * 0.12) + i * 2.1;
-        const r = 1.9 + i * 0.7;
-        fish.position.set(13 + Math.cos(ang) * r, 0.105, 8 + Math.sin(ang) * r);
+        const ang = t * (0.42 + i * 0.1) + i * 1.5;
+        const r = 3.2 + (i % 3) * 1.4;
+        fish.position.set(15.5 + Math.cos(ang) * r, 0.105, 9.5 + Math.sin(ang) * r);
         fish.rotation.y = -ang;
       });
     }
@@ -332,18 +334,26 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
           </mesh>
         ))}
       </group>
-      <group ref={boatRef} position={[15.6, 0.14, 9.6]} rotation={[0, 0.65, 0]}>
-        <mesh scale={[1.0, 0.42, 1.9]} castShadow>
-          <sphereGeometry args={[0.68, 10, 8, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52]} />
+      {/* Drivable Wooden Rowboat parked beside the Lake Pier */}
+      <group ref={boatRef} position={[12.4, 0.14, 11.4]} rotation={[0, 0.65, 0]}>
+        <mesh scale={[1.08, 0.44, 2.05]} castShadow>
+          <sphereGeometry args={[0.72, 12, 8, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52]} />
           <meshStandardMaterial color="#A86E42" roughness={0.85} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[0, 0.04, 0]}>
-          <boxGeometry args={[0.92, 0.08, 0.34]} />
+        <mesh position={[0, 0.05, 0]}>
+          <boxGeometry args={[0.98, 0.08, 0.36]} />
           <meshStandardMaterial color="#C89460" roughness={0.86} />
         </mesh>
+        {/* Twin wooden oars */}
+        {[-0.68, 0.68].map((ox, i) => (
+          <mesh key={i} position={[ox, 0.16, -0.1]} rotation={[0.1, 0, ox < 0 ? 0.5 : -0.5]}>
+            <cylinderGeometry args={[0.03, 0.03, 1.35, 5]} />
+            <meshStandardMaterial color="#8A5C36" roughness={0.9} />
+          </mesh>
+        ))}
       </group>
       <group ref={koiGroupRef}>
-        {['#FF9A5C', '#FFF0D8', '#FF7868'].map((c, i) => (
+        {['#FF9A5C', '#FFF0D8', '#FF7868', '#FFD068', '#FF9A5C'].map((c, i) => (
           <mesh key={i} scale={[1.6, 0.4, 0.65]}>
             <sphereGeometry args={[0.16, 8, 6]} />
             <meshStandardMaterial color={c} roughness={0.4} />

@@ -57,6 +57,14 @@ export interface PlayerState {
   hopVel: number;
   sittingBenchId: string | null;
   ridingKen: boolean;
+  inBoat: boolean;
+}
+
+export interface BoatState {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
 }
 
 export interface FetchBallState {
@@ -110,6 +118,12 @@ export class SimulationEngine {
     chaserId: null,
     returning: false,
   };
+  public boat: BoatState = {
+    x: 12.6,
+    z: 11.4,
+    yaw: 0.65,
+    speed: 0,
+  };
 
   constructor(seed = 20261228) {
     this.rngBank = createWorldRngBank(seed);
@@ -127,6 +141,7 @@ export class SimulationEngine {
       hopVel: 0,
       sittingBenchId: null,
       ridingKen: false,
+      inBoat: false,
     };
 
     this.agents = {
@@ -206,9 +221,38 @@ export class SimulationEngine {
     this.clock.advance(dt);
     this.weather.advance(dt, this.rngBank.weatherRng);
 
-    // 1. Player locomotion (or FLYING Ken across the sky while riding!)
+    // 1. Player locomotion (ROWING BOAT, FLYING KEN, or walking on foot!)
     const mag = Math.hypot(playerInput.x, playerInput.z);
-    if (this.player.ridingKen) {
+    if (this.player.inBoat) {
+      const b = this.boat;
+      if (mag > 0.05) {
+        const nx = playerInput.x / Math.max(1, mag);
+        const nz = playerInput.z / Math.max(1, mag);
+        const rowSpd = playerInput.sprint ? 7.8 : 5.2;
+        b.speed = lerp(b.speed, rowSpd, Math.min(1, dt * 4.5));
+        let nextX = b.x + nx * b.speed * dt;
+        let nextZ = b.z + nz * b.speed * dt;
+        // Keep rowboat smoothly inside the Massive Lake basin (center 15.5, 9.5, maxR 8.2)
+        const ldx = nextX - 15.5;
+        const ldz = nextZ - 9.5;
+        const ld = Math.hypot(ldx, ldz);
+        if (ld > 8.2) {
+          nextX = 15.5 + (ldx / ld) * 8.2;
+          nextZ = 9.5 + (ldz / ld) * 8.2;
+        }
+        b.x = nextX;
+        b.z = nextZ;
+        b.yaw = lerpAngle(b.yaw, Math.atan2(nx, nz), Math.min(1, dt * 4.5));
+      } else {
+        b.speed *= Math.pow(0.25, dt);
+      }
+      this.player.x = b.x;
+      this.player.z = b.z;
+      this.player.y = 0.24;
+      this.player.yaw = b.yaw;
+      this.player.speed = b.speed;
+      this.player.hopY = 0;
+    } else if (this.player.ridingKen) {
       const ken = this.agents.ken;
       ken.prevX = ken.x;
       ken.prevY = ken.y;
@@ -284,11 +328,11 @@ export class SimulationEngine {
       this.player.speed = 0;
     }
 
-    if (!this.player.ridingKen && playerInput.jump && this.player.hopY <= 0.001) {
+    if (!this.player.ridingKen && !this.player.inBoat && playerInput.jump && this.player.hopY <= 0.001) {
       if (this.player.sittingBenchId) this.player.sittingBenchId = null;
       this.player.hopVel = 6.2;
     }
-    if (!this.player.ridingKen && (this.player.hopY > 0 || this.player.hopVel !== 0)) {
+    if (!this.player.ridingKen && !this.player.inBoat && (this.player.hopY > 0 || this.player.hopVel !== 0)) {
       this.player.hopVel -= 18 * dt;
       this.player.hopY += this.player.hopVel * dt;
       if (this.player.hopY <= 0) {
@@ -296,7 +340,7 @@ export class SimulationEngine {
         this.player.hopVel = 0;
       }
     }
-    if (!this.player.ridingKen) {
+    if (!this.player.ridingKen && !this.player.inBoat) {
       this.player.y = getWalkableFloorHeight(this.player.x, this.player.z);
     }
     if (this.teaSteamTimer > 0) this.teaSteamTimer = Math.max(0, this.teaSteamTimer - dt);
@@ -331,7 +375,7 @@ export class SimulationEngine {
     }
 
     // 4. Physical collision between Player & Pets (zero walking through Zumi or Ken!)
-    if (!this.player.ridingKen && !this.player.sittingBenchId) {
+    if (!this.player.ridingKen && !this.player.sittingBenchId && !this.player.inBoat) {
       for (const pet of [z, k]) {
         const minPlayerPet = 1.25;
         let pdx = this.player.x - pet.x;
@@ -613,6 +657,31 @@ export class SimulationEngine {
     this.agents.ken.lastSpeech = '…Right here.';
     this.agents.zumi.speechTimer = 2.6;
     this.agents.ken.speechTimer = 2.6;
+    return true;
+  }
+
+  /** Board or leave the wooden lake rowboat. */
+  toggleBoardBoat(): boolean {
+    if (this.player.inBoat) {
+      this.player.inBoat = false;
+      this.boat.speed = 0;
+      // Step gently back onto the Wooden Pier or closest dry shore
+      this.player.x = 11.2;
+      this.player.z = 12.1;
+      this.player.y = getWalkableFloorHeight(11.2, 12.1);
+      return false;
+    }
+    if (Math.hypot(this.player.x - this.boat.x, this.player.z - this.boat.z) > 4.2 &&
+        Math.hypot(this.player.x - 11.2, this.player.z - 12.1) > 3.6) {
+      return false;
+    }
+    if (this.player.ridingKen) this.toggleRideKen();
+    this.player.sittingBenchId = null;
+    this.player.inBoat = true;
+    this.agents.zumi.lastSpeech = 'Have fun rowing~';
+    this.agents.zumi.speechTimer = 2.2;
+    this.agents.ken.lastSpeech = '…Stay dry.';
+    this.agents.ken.speechTimer = 2.2;
     return true;
   }
 

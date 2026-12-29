@@ -17,7 +17,12 @@ export type InteractableKind =
   | 'lantern'
   | 'mushroom_lamp'
   | 'telescope'
-  | 'hearth';
+  | 'hearth'
+  | 'campfire'
+  | 'pier_fish'
+  | 'picnic'
+  | 'signpost'
+  | 'mailbox';
 
 export interface InteractableDef {
   id: string;
@@ -53,6 +58,13 @@ export const INTERACTABLES: readonly InteractableDef[] = [
   // ── 2 Functional Garden Beds ──
   { id: 'garden_bed_0', kind: 'garden_bed', label: 'Lavender Bed', x: -13.1, z: 10.0, range: 2.6, index: 0 },
   { id: 'garden_bed_1', kind: 'garden_bed', label: 'Sunbloom Bed', x: -8.9,  z: 10.0, range: 2.6, index: 1 },
+
+  // ── Free-Roam Valley Activities Everywhere You Walk! ──
+  { id: 'campfire_main', kind: 'campfire',  label: 'Campfire',         x: -4.6,  z: -15.6, range: 2.7 },
+  { id: 'pier_fish',     kind: 'pier_fish', label: 'Lake Pier',        x: 11.2,  z: 12.1,  range: 2.8 },
+  { id: 'picnic_mat',    kind: 'picnic',    label: 'Picnic Blanket',   x: 0.0,   z: 0.0,   range: 2.5 },
+  { id: 'signpost_main', kind: 'signpost',  label: 'Trail Signpost',   x: 2.6,   z: -2.8,  range: 2.4 },
+  { id: 'home_mailbox',  kind: 'mailbox',   label: 'Valley Mailbox',   x: -11.0, z: -7.8,  range: 2.4 },
 
   // ── All 7 Functional Path Lantern Posts ──
   { id: 'lantern_0', kind: 'lantern', label: 'Home Path Lantern',    x: -5.1, z: -6.1,  range: 2.2, index: 0 },
