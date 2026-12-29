@@ -40,8 +40,8 @@ assert.equal(findNearestInteractable(-15.4, -11.6)?.kind, 'tea_table');
 assert.equal(findNearestInteractable(1.1, -23.85)?.kind, 'telescope');
 assert.equal(findNearestInteractable(18.15, -14.75)?.kind, 'mushroom_lamp');
 assert.equal(findNearestInteractable(-13.1, 10.0)?.kind, 'garden_bed');
-assert.equal(INTERACTABLES.filter((i) => i.kind === 'lantern').length, 7);
-console.log('[PASS] 3. All contextual interactables (tea, scope, lamp, beds, 7 lanterns) wired');
+assert.equal(INTERACTABLES.filter((i) => i.kind === 'lantern').length, 3);
+console.log('[PASS] 3. All contextual interactables (tea, scope, lamp, beds, 3 lanterns) wired');
 
 // 4. Fetch ball launches & assigns a pet chaser
 sim.tossBall(0, -1);

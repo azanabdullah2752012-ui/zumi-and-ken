@@ -25,14 +25,10 @@ export const WORLD_CIRCLE_COLLIDERS: readonly CircleObstacle[] = [
   { x: 8.5,   z: -24.0, radius: 0.54 },
   { x: -16.5, z: -5.5,  radius: 0.44 },
 
-  // ── All 7 Path Lantern Posts + Crossroads Signpost ──
-  { x: -5.1, z: -6.1,  radius: 0.22 },
-  { x: -8.7, z: -3.5,  radius: 0.22 },
-  { x: 5.5,  z: 1.3,   radius: 0.22 },
-  { x: -2.9, z: 5.7,   radius: 0.22 },
-  { x: -7.0, z: 3.6,   radius: 0.22 },
-  { x: -2.3, z: -13.0, radius: 0.22 },
-  { x: 2.3,  z: -16.8, radius: 0.22 },
+  // ── 3 Path Lantern Posts + Crossroads Signpost ──
+  { x: -6.8, z: -4.6,  radius: 0.22 },
+  { x: 5.8,  z: 1.8,   radius: 0.22 },
+  { x: -2.3, z: -13.4, radius: 0.22 },
   { x: 2.6,  z: -2.8,  radius: 0.26 }, // Crossroads signpost
 
   // ── Pond River Boulders ──

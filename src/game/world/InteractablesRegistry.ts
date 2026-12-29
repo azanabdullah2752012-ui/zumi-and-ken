@@ -66,14 +66,10 @@ export const INTERACTABLES: readonly InteractableDef[] = [
   { id: 'signpost_main', kind: 'signpost',  label: 'Trail Signpost',   x: 2.6,   z: -2.8,  range: 2.4 },
   { id: 'home_mailbox',  kind: 'mailbox',   label: 'Valley Mailbox',   x: -11.0, z: -7.8,  range: 2.4 },
 
-  // ── All 7 Functional Path Lantern Posts ──
-  { id: 'lantern_0', kind: 'lantern', label: 'Home Path Lantern',    x: -5.1, z: -6.1,  range: 2.2, index: 0 },
-  { id: 'lantern_1', kind: 'lantern', label: 'Yard Path Lantern',    x: -8.7, z: -3.5,  range: 2.2, index: 1 },
-  { id: 'lantern_2', kind: 'lantern', label: 'Bridge Path Lantern',  x: 5.5,  z: 1.3,   range: 2.2, index: 2 },
-  { id: 'lantern_3', kind: 'lantern', label: 'Garden Path Lantern',  x: -2.9, z: 5.7,   range: 2.2, index: 3 },
-  { id: 'lantern_4', kind: 'lantern', label: 'Orchard Lantern',      x: -7.0, z: 3.6,   range: 2.2, index: 4 },
-  { id: 'lantern_5', kind: 'lantern', label: 'West Step Lantern',    x: -2.3, z: -13.0, range: 2.2, index: 5 },
-  { id: 'lantern_6', kind: 'lantern', label: 'East Step Lantern',    x: 2.3,  z: -16.8, range: 2.2, index: 6 },
+  // ── 3 Tasteful Functional Path Lantern Posts ──
+  { id: 'lantern_0', kind: 'lantern', label: 'Home Path Lantern',    x: -6.8, z: -4.6,  range: 2.3, index: 0 },
+  { id: 'lantern_1', kind: 'lantern', label: 'Bridge Path Lantern',  x: 5.8,  z: 1.8,   range: 2.3, index: 1 },
+  { id: 'lantern_2', kind: 'lantern', label: 'Lookout Step Lantern', x: -2.3, z: -13.4, range: 2.3, index: 2 },
 ];
 
 export interface StarShardDef {

@@ -9,7 +9,7 @@ import { ValleyRichness } from './ValleyRichness';
 const GRASS_COUNT = 520;
 const FLOWER_COUNT = 140;
 const RAIN_COUNT = 220;
-const FIREFLY_COUNT = 42;
+const FIREFLY_COUNT = 14;
 const STAR_COUNT = 520;
 
 interface LivingValleyProps {
@@ -83,10 +83,10 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       const n = Math.sin(x * 0.14 + z * 0.11) * 0.5 + 0.5;
       tmp.copy(n > 0.66 ? grassWarm : n > 0.3 ? grassClover : grassSage);
 
-      // Gentle sandy shore fading around the Massive Lake
+      // Gentle sandy shore fading cleanly outside the deep lake bed
       const pondD = Math.hypot(x - 15.5, z - 9.5);
-      if (pondD < 12.6) {
-        const blend = Math.max(0, 1 - Math.max(0, pondD - 8.8) / 3.8);
+      if (pondD < 14.2) {
+        const blend = Math.max(0, 1 - Math.max(0, pondD - 10.6) / 3.6);
         tmp.lerp(sandShore, blend * 0.85);
       }
 
@@ -231,16 +231,12 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     []
   );
 
-  // Lantern posts cleanly OFFSET 1.8m–2.3m off the sides of the stepping-stone paths
+  // 3 tasteful lantern posts (clean, calm nighttime ambience without clutter!)
   const lanternPosts: [number, number][] = useMemo(
     () => [
-      [-5.1, -6.1],  // Cozy Home trail (north-east side)
-      [-8.7, -3.5],  // Cozy Home trail (south-west side)
-      [5.5, 1.3],    // Pond Bridge trail (north side)
-      [-2.9, 5.7],   // Garden trail (south side)
-      [-7.0, 3.6],   // Garden trail (north side)
-      [-2.3, -13.0], // Lookout steps (west side)
-      [2.3, -16.8],  // Lookout steps (east side)
+      [-6.8, -4.6],  // Cozy Home trail
+      [5.8, 1.8],    // Lake Bridge trail
+      [-2.3, -13.4], // Lookout steps
     ],
     []
   );
@@ -380,7 +376,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     lanternBulbRefs.current.forEach((m, i) => {
       if (!m) return;
       const on = sim.lanternsOn[i] !== false;
-      m.emissiveIntensity = on ? 0.35 + L.lanternIntensity * 1.25 : 0.0;
+      m.emissiveIntensity = on ? 0.22 + L.lanternIntensity * 0.65 : 0.0;
       m.color.set(on ? '#FFF6D6' : '#96928A');
     });
     gardenBloomRefs.current.forEach((g, i) => {
@@ -391,7 +387,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     });
 
     if (pondMeshRef.current) {
-      pondMeshRef.current.position.y = 0.08 + Math.sin(t * 1.3) * 0.018;
+      pondMeshRef.current.position.y = 0.22 + Math.sin(t * 1.2) * 0.014;
     }
     if (pondMatRef.current) {
       pondMatRef.current.roughness = 0.18 + W.rainIntensity * 0.16;
@@ -676,11 +672,11 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         </mesh>
       </group>
 
-      {/* 3. MASSIVE LAKE — curved wooden arch footbridge, shore boulders, lily pads & reeds */}
+      {/* 3. MASSIVE DEEP LAKE — curved wooden arch footbridge, shore boulders, lily pads & reeds */}
       <group>
-        <mesh ref={pondMeshRef} position={[15.5, 0.08, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
-          <circleGeometry args={[9.8, 64]} />
-          <meshStandardMaterial ref={pondMatRef} color="#58BBD8" roughness={0.16} metalness={0.12} transparent opacity={0.88} />
+        <mesh ref={pondMeshRef} position={[15.5, 0.22, 9.5]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+          <circleGeometry args={[11.6, 64]} />
+          <meshStandardMaterial ref={pondMatRef} color="#52B8D8" roughness={0.16} metalness={0.12} transparent opacity={0.9} />
         </mesh>
 
         {/* Curved Wooden Arch Footbridge */}
@@ -711,9 +707,9 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
           </mesh>
         ))}
 
-        {/* Raised Visible Lily Pads & Pink Lotus Blooms */}
-        {[[12.5, 7.6], [14.4, 8.8], [13.2, 10.2], [15.2, 7.1]].map(([lx, lz], i) => (
-          <group key={i} position={[lx, 0.13, lz]}>
+        {/* Raised Visible Lily Pads & Pink Lotus Blooms floating cleanly on lake surface */}
+        {[[12.8, 7.6], [15.4, 8.8], [13.8, 10.6], [17.4, 7.2]].map(([lx, lz], i) => (
+          <group key={i} position={[lx, 0.25, lz]}>
             <mesh rotation={[-Math.PI * 0.5, 0, i * 1.1]}>
               <circleGeometry args={[0.72, 16]} />
               <meshStandardMaterial color="#55B064" roughness={0.78} />
