@@ -116,6 +116,9 @@ export class SimulationEngine {
   public collectedChocolates: Set<number> = new Set();
   public chocoSteamTimer = 0;
   public wishBurstTimer = 0;
+  public groupFollow = false;
+  public bondPoints = 0;
+  public heartBurst: Record<PetId, number> = { zumi: 0, ken: 0 };
   public storyIndex = 0;
   public ball: FetchBallState = {
     active: false,
@@ -455,6 +458,9 @@ export class SimulationEngine {
     a.prevZ = a.z;
     if (a.happyTimer > 0) a.happyTimer = Math.max(0, a.happyTimer - dt);
     if (a.hopTimer > 0) a.hopTimer = Math.max(0, a.hopTimer - dt * 2.4);
+    if (this.heartBurst[a.id] > 0) {
+      this.heartBurst[a.id] = Math.max(0, this.heartBurst[a.id] - dt);
+    }
     if (a.speechTimer > 0) {
       a.speechTimer -= dt;
       if (a.speechTimer <= 0) a.lastSpeech = null;
@@ -540,6 +546,45 @@ export class SimulationEngine {
       a.y = getWalkableFloorHeight(a.x, a.z);
       a.animMode = a.happyTimer > 0 ? 'play' : 'idle';
       return;
+    }
+
+    // Group Stroll mode: trot happily beside the player wherever you explore!
+    if (this.groupFollow && !this.player.ridingKen && !this.player.inBoat && !this.player.sittingBenchId) {
+      const side = isZumi ? -2.2 : 2.2;
+      const rightX = Math.cos(this.player.yaw);
+      const rightZ = -Math.sin(this.player.yaw);
+      const backX = -Math.sin(this.player.yaw);
+      const backZ = -Math.cos(this.player.yaw);
+      const [goalX, goalZ] = clampToPlayBounds(
+        this.player.x + rightX * side + backX * 1.4,
+        this.player.z + rightZ * side + backZ * 1.4
+      );
+      const dx = goalX - a.x;
+      const dz = goalZ - a.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1.35) {
+        const spd = d > 6.5 ? 5.6 : d > 3.2 ? 4.4 : 3.2;
+        a.speed = spd;
+        const step = Math.min(d, spd * dt);
+        let nx = a.x + (dx / d) * step;
+        let nz = a.z + (dz / d) * step;
+        [nx, nz] = this.resolveObstacles(nx, nz, 0.85);
+        [nx, nz] = clampToPlayBounds(nx, nz);
+        a.x = nx;
+        a.z = nz;
+        const wantYaw = Math.atan2(dx, dz);
+        a.yaw = lerpAngle(a.yaw, wantYaw, Math.min(1, dt * 8));
+        a.y = getWalkableFloorHeight(a.x, a.z);
+        a.animMode = spd > 4.0 ? 'run' : 'walk';
+        return;
+      } else {
+        a.speed = 0;
+        const faceYaw = Math.atan2(this.player.x - a.x, this.player.z - a.z);
+        a.yaw = lerpAngle(a.yaw, faceYaw, Math.min(1, dt * 5));
+        a.y = getWalkableFloorHeight(a.x, a.z);
+        a.animMode = a.happyTimer > 0 ? 'play' : 'idle';
+        return;
+      }
     }
 
     a.timer -= dt;
@@ -855,6 +900,8 @@ export class SimulationEngine {
     a.timer = 3.2;
     a.lastSpeech = id === 'zumi' ? 'Purrr~' : '…Nice.';
     a.speechTimer = 2.0;
+    this.heartBurst[id] = 2.2;
+    this.bondPoints += 1;
     return id;
   }
 
@@ -871,6 +918,8 @@ export class SimulationEngine {
     a.timer = 3.5;
     a.lastSpeech = id === 'zumi' ? 'Yum yum!!' : '…Good treat.';
     a.speechTimer = 2.4;
+    this.heartBurst[id] = 2.6;
+    this.bondPoints += 2;
     return id;
   }
 
@@ -886,6 +935,8 @@ export class SimulationEngine {
     a.timer = 4.0;
     a.lastSpeech = id === 'zumi' ? 'Safe with you~' : '…Always here.';
     a.speechTimer = 2.8;
+    this.heartBurst[id] = 3.2;
+    this.bondPoints += 3;
     return id;
   }
 
@@ -901,7 +952,56 @@ export class SimulationEngine {
     a.timer = 3.0;
     a.lastSpeech = id === 'zumi' ? 'Wheee!!' : 'Watch this.';
     a.speechTimer = 2.2;
+    this.heartBurst[id] = 2.4;
+    this.bondPoints += 2;
     return id;
+  }
+
+  /** Toggle Group Stroll so both Zumi & Ken walk beside you everywhere! */
+  toggleGroupFollow(): boolean {
+    this.groupFollow = !this.groupFollow;
+    if (this.groupFollow) {
+      this.agents.zumi.staying = false;
+      this.agents.ken.staying = false;
+      this.agents.zumi.lastSpeech = 'Walk time!!';
+      this.agents.ken.lastSpeech = '…Right with you.';
+      this.agents.zumi.speechTimer = 2.2;
+      this.agents.ken.speechTimer = 2.2;
+      this.heartBurst.zumi = 1.8;
+      this.heartBurst.ken = 1.8;
+    }
+    return this.groupFollow;
+  }
+
+  /** Joyful trio Tag game moment with both Zumi & Ken! */
+  playGroupTag(): void {
+    this.interactCallBoth();
+    this.agents.zumi.hopTimer = 1.2;
+    this.agents.ken.hopTimer = 1.1;
+    this.agents.zumi.happyTimer = 2.8;
+    this.agents.ken.happyTimer = 2.8;
+    this.agents.zumi.lastSpeech = 'Catch me!!';
+    this.agents.ken.lastSpeech = '…You’re it!';
+    this.agents.zumi.speechTimer = 2.6;
+    this.agents.ken.speechTimer = 2.6;
+    this.heartBurst.zumi = 2.8;
+    this.heartBurst.ken = 2.8;
+    this.bondPoints += 3;
+  }
+
+  /** Gift any collected artisanal chocolate straight to Zumi or Ken! */
+  giveChocolateToPet(targetId: PetId, name: string, isFavorite: boolean): void {
+    const a = this.agents[targetId];
+    a.staying = false;
+    a.happyTimer = isFavorite ? 3.2 : 2.2;
+    a.hopTimer = isFavorite ? 1.35 : 0.9;
+    a.animMode = 'eat';
+    a.lastSpeech = isFavorite
+      ? (targetId === 'zumi' ? `MY FAV!! ${name}!` : `…${name}. Best one.`)
+      : (targetId === 'zumi' ? `Ooh! ${name}!` : `…Thanks.`);
+    a.speechTimer = 3.0;
+    this.heartBurst[targetId] = isFavorite ? 3.6 : 2.4;
+    this.bondPoints += isFavorite ? 5 : 2;
   }
 
   /** Toggle whether the pet waits in place or roams freely. */

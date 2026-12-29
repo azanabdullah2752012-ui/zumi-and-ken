@@ -45,6 +45,7 @@ import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
 import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
+import { PetBondFX } from './world/PetBondFX';
 import { WorldMapModal } from './WorldMapModal';
 import { getTerrainHeight } from '../game/world/TerrainHeightfield';
 import type { ZoneId } from '../game/world/ZoneRegistry';
@@ -91,6 +92,8 @@ interface HudSnapshot {
   promptLabel: string | null;
   shardCount: number;
   chocoCount: number;
+  bondPoints: number;
+  groupFollow: boolean;
   isSitting: boolean;
   sittingBenchId: string | null;
   isRidingKen: boolean;
@@ -225,6 +228,8 @@ function LivingWorldScene({
         promptLabel,
         shardCount: sim.collectedShards.size,
         chocoCount: sim.collectedChocolates.size,
+        bondPoints: sim.bondPoints,
+        groupFollow: sim.groupFollow,
         isSitting: Boolean(sim.player.sittingBenchId),
         sittingBenchId: sim.player.sittingBenchId,
         isRidingKen: sim.player.ridingKen,
@@ -239,6 +244,7 @@ function LivingWorldScene({
       <LivingValley sim={sim} perspective={perspective} onChocolateCollect={onChocolateCollect} />
       <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
+      <PetBondFX sim={sim} />
       <PlayerCompanion sim={sim} actionStateRef={playerActionRef} hidden={cameraMode === 'follow' && perspective === 'first'} />
       <ZumiAdapter agentRef={zumiRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('zumi'); }} />
       <KenAdapter agentRef={kenRef} ridingRef={ridingRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('ken'); }} />
@@ -316,6 +322,8 @@ export function LivingWorldApp() {
     promptLabel: null,
     shardCount: 0,
     chocoCount: 0,
+    bondPoints: 0,
+    groupFollow: false,
     isSitting: false,
     sittingBenchId: null,
     isRidingKen: false,
@@ -364,6 +372,19 @@ export function LivingWorldApp() {
       showToast('Could not capture photo right now');
     }
   }, [showToast]);
+
+  const handleToggleGroupFollow = useCallback(() => {
+    const on = sim.toggleGroupFollow();
+    ambience.playSfx(on ? 'wish' : 'pet');
+    showToast(on ? 'Group Stroll ON — Zumi & Ken are walking with you!' : 'Zumi & Ken are free to roam again');
+  }, [ambience, showToast, sim]);
+
+  const handlePlayTag = useCallback(() => {
+    sim.playGroupTag();
+    ambience.playSfx('cocoa');
+    playerActionRef.current = { state: 'call', timer: 0.9 };
+    showToast('Tag with Zumi & Ken!!');
+  }, [ambience, showToast, sim]);
 
   const handlePetAction = useCallback((kind: 'pet' | 'treat' | 'cuddle' | 'play' | 'stay') => {
     const id = hud.nearestId;
@@ -599,6 +620,10 @@ export function LivingWorldApp() {
         setMapOpen((v) => !v);
         return;
       }
+      if (e.key.toLowerCase() === 'g' && !e.repeat && input.mode === 'follow') {
+        handleToggleGroupFollow();
+        return;
+      }
       if (e.key.toLowerCase() === 'f' && input.mode === 'follow' && !e.repeat) {
         handleTossBall();
         return;
@@ -677,7 +702,7 @@ export function LivingWorldApp() {
       window.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleRide, handleTossBall, input, mapOpen, sim, telescopeOn]);
+  }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleGroupFollow, handleToggleRide, handleTossBall, input, mapOpen, sim, telescopeOn]);
 
   const handleFastTravel = useCallback((_zoneId: ZoneId, label: string, x: number, z: number) => {
     sim.player.inBoat = false;
@@ -788,6 +813,8 @@ export function LivingWorldApp() {
           <Star size={12} fill="currentColor" /> {hud.shardCount}/{STAR_SHARDS.length}
           <span style={{ opacity: 0.6 }}>·</span>
           <span>🍫 {hud.chocoCount}/{CHOCOLATES.length}</span>
+          <span style={{ opacity: 0.6 }}>·</span>
+          <span>♥ {hud.bondPoints}</span>
           <BookOpen size={12} />
         </button>
       </div>
@@ -930,6 +957,7 @@ export function LivingWorldApp() {
           <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('treat')}>Treat</button>
           <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('cuddle')}>Cuddle</button>
           <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('play')}>Spin</button>
+          <button type="button" className="lw-pet-chip" onClick={handlePlayTag}>Tag</button>
           <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('stay')}>
             {hud.nearestStaying ? 'Follow' : 'Stay'}
           </button>
@@ -1029,6 +1057,14 @@ export function LivingWorldApp() {
             </button>
             <button type="button" className="lw-btn" onClick={callBoth} title="Hold Q to call both">
               <Users size={14} /><span>Call Both</span>
+            </button>
+            <button
+              type="button"
+              className={`lw-btn ${hud.groupFollow ? 'is-active' : ''}`}
+              onClick={handleToggleGroupFollow}
+              title="Walk together with Zumi & Ken everywhere (G)"
+            >
+              <Heart size={14} /><span>{hud.groupFollow ? 'Strolling (G)' : 'Stroll (G)'}</span>
             </button>
             <span className="lw-hint">
               {hud.inBoat
