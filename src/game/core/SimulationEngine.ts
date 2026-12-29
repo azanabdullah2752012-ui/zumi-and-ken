@@ -550,6 +550,12 @@ export class SimulationEngine {
       const bedZ = isZumi ? -12.75 : -11.15;
       const distShelter = Math.hypot(a.x - shelterX, a.z - shelterZ);
       const distBed = Math.hypot(a.x - bedX, a.z - bedZ);
+      const otherPet = isZumi ? this.agents.ken : this.agents.zumi;
+      const distOther = Math.hypot(a.x - otherPet.x, a.z - otherPet.z);
+      const isSunsetCamp =
+        (this.clock.phaseId === 'sunset' || this.clock.phaseId === 'twilight') &&
+        !this.player.sittingBenchId &&
+        !this.player.ridingKen;
       const roll = rng.next();
       if (isNightNap && distBed < 1.6) {
         // Sleep peacefully on plush Cozy Home cushion at night
@@ -563,6 +569,29 @@ export class SimulationEngine {
         a.behavior = 'wander';
         a.path = this.navGrid.findPath(a.x, a.z, bedX, bedZ);
         a.timer = 10.0;
+      } else if (isSunsetCamp && Math.hypot(a.x + 4.6, a.z + 15.6) > 3.6 && roll < 0.58) {
+        // Dusk duo hangout: trot to the Campfire together!
+        const cx = isZumi ? -6.1 : -3.1;
+        const cz = -15.3;
+        a.behavior = 'wander';
+        a.path = this.navGrid.findPath(a.x, a.z, cx, cz);
+        a.timer = 9.0;
+        a.lastSpeech = isZumi ? 'Campfire time~' : '…Warm spot.';
+        a.speechTimer = 2.2;
+      } else if (!this.player.ridingKen && distOther < 5.5 && roll < 0.24) {
+        // Living Duo Moment: Zumi & Ken playfully interact with each other!
+        a.behavior = 'idle';
+        a.path = [];
+        a.lookYaw = Math.atan2(otherPet.x - a.x, otherPet.z - a.z);
+        a.happyTimer = 1.9;
+        a.hopTimer = isZumi ? 0.9 : 0.6;
+        a.timer = rng.range(3.5, 5.5);
+        a.lastSpeech = isZumi ? 'Tag!!' : '…Not fair.';
+        a.speechTimer = 2.2;
+        otherPet.lookYaw = Math.atan2(a.x - otherPet.x, a.z - otherPet.z);
+        otherPet.happyTimer = 1.6;
+        otherPet.lastSpeech = isZumi ? '…Right behind.' : 'Race you!';
+        otherPet.speechTimer = 2.2;
       } else if (isRaining && distShelter > 3.2) {
         // Rain Shelter AI: trot inside Cozy Home to stay dry!
         a.behavior = 'wander';

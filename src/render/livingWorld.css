@@ -207,11 +207,16 @@
 }
 .lw-welcome-cta:hover { background: #5a3ad4; }
 
-.lw-photo-exit {
+.lw-photo-actions {
   position: fixed;
   bottom: 18px;
   right: 18px;
   z-index: 30;
+  display: flex;
+  gap: 8px;
+}
+
+.lw-photo-exit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -224,6 +229,11 @@
   font-weight: 700;
   backdrop-filter: blur(8px);
   cursor: pointer;
+}
+
+.lw-photo-exit.is-save {
+  background: #6c4be8;
+  border-color: #8b6eff;
 }
 
 /* Valley Journal Drawer */

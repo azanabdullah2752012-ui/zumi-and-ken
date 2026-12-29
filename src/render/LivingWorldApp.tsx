@@ -313,7 +313,28 @@ export function LivingWorldApp() {
   }, []);
 
   const handleShardCollect = useCallback((count: number) => {
-    showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
+    if (count >= STAR_SHARDS.length) {
+      showToast('All 12 Star Shards found! The valley sky glows for you ♥');
+    } else {
+      showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
+    }
+  }, [showToast]);
+
+  const handleSavePhoto = useCallback(() => {
+    const canvas = document.querySelector('.lw-canvas canvas') as HTMLCanvasElement | null;
+    if (!canvas) {
+      showToast('Could not capture photo right now');
+      return;
+    }
+    try {
+      const link = document.createElement('a');
+      link.download = `zumi-and-ken-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Saved postcard snapshot!');
+    } catch {
+      showToast('Could not capture photo right now');
+    }
   }, [showToast]);
 
   const handlePetAction = useCallback((kind: 'pet' | 'treat' | 'cuddle' | 'play' | 'stay') => {
@@ -597,6 +618,7 @@ export function LivingWorldApp() {
           camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 160 }}
           gl={{
             antialias: true,
+            preserveDrawingBuffer: true,
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.04,
             outputColorSpace: THREE.SRGBColorSpace,
@@ -639,11 +661,16 @@ export function LivingWorldApp() {
         </div>
       )}
 
-      {/* Clean Photo / Postcard Mode exit pill */}
+      {/* Clean Photo / Postcard Mode controls */}
       {photoMode && (
-        <button type="button" className="lw-photo-exit" onClick={() => setPhotoMode(false)}>
-          <Image size={14} /> Exit Photo Mode (P)
-        </button>
+        <div className="lw-photo-actions">
+          <button type="button" className="lw-photo-exit is-save" onClick={handleSavePhoto}>
+            <Camera size={14} /> Save Photo
+          </button>
+          <button type="button" className="lw-photo-exit" onClick={() => setPhotoMode(false)}>
+            <Image size={14} /> Exit (P)
+          </button>
+        </div>
       )}
 
       {/* Top-Left World Status */}
