@@ -43,6 +43,7 @@ import { CameraMode, FocusTarget, InputRouter } from './input/InputRouter';
 import { PlayerCompanion } from './player/PlayerCompanion';
 import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
+import { SceneEnvironmentRig } from './world/SceneEnvironmentRig';
 import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import { PetBondFX } from './world/PetBondFX';
@@ -241,6 +242,7 @@ function LivingWorldScene({
 
   return (
     <>
+      <SceneEnvironmentRig sim={sim} />
       <LivingValley sim={sim} perspective={perspective} onChocolateCollect={onChocolateCollect} />
       <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
@@ -732,7 +734,7 @@ export function LivingWorldApp() {
         <Canvas
           shadows="soft"
           dpr={[1, 1.5]}
-          camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 260 }}
+          camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 360 }}
           gl={{
             antialias: true,
             preserveDrawingBuffer: true,

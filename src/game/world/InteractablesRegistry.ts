@@ -111,6 +111,15 @@ export const CHOCOLATES: readonly ChocolateDef[] = [
   { id: 13, name: 'Toasted Hazelnut Gem',   flavor: 'hazelnut',   color: '#88563A', accent: '#F2CEA0', x: 25.5,  z: 18.8,  hint: 'South shore of Crystal Lake' },
   { id: 14, name: 'Sunset Caramel Square',  flavor: 'caramel',    color: '#DC9848', accent: '#FFE6A0', x: 4.5,   z: -27.5, hint: 'Beyond Scenic Lookout' },
   { id: 15, name: 'Moondust Cream Praline', flavor: 'white',      color: '#FBF0DC', accent: '#DEC2FF', x: -21.5, z: -18.5, hint: 'Between Home & Orchard' },
+  // ── 8 New Artisanal Chocolates across the 4 Grand Outer Zones ──
+  { id: 16, name: 'Cloudberry Cream Drop',  flavor: 'strawberry', color: '#EE9CB8', accent: '#FFF4F8', x: 56.5,  z: 28.5,  hint: 'Cloudberry Hill meadow slope', favoriteBy: 'zumi' },
+  { id: 17, name: 'Windmill Honey Truffle', flavor: 'caramel',    color: '#DF9E4C', accent: '#FFE9B0', x: 64.2,  z: 22.8,  hint: 'Behind the Sky Windmill' },
+  { id: 18, name: 'Mist Mint Bonbon',       flavor: 'mint',       color: '#76CCB6', accent: '#E0FFF7', x: -53.2, z: -10.8, hint: 'By Moonlight Falls plunge pool' },
+  { id: 19, name: 'Cascade Dark Velvet',    flavor: 'dark',       color: '#342024', accent: '#C6A6FF', x: -62.0, z: -18.2, hint: 'Western waterfall cliff edge', favoriteBy: 'ken'  },
+  { id: 20, name: 'Sakura Rose Square',     flavor: 'strawberry', color: '#F4A6C4', accent: '#FFF5F9', x: 7.2,   z: 59.5,  hint: 'Blossom Grove boardwalk',      favoriteBy: 'zumi' },
+  { id: 21, name: 'Lantern Hazelnut Gem',   flavor: 'hazelnut',   color: '#825032', accent: '#EBC89A', x: 14.4,  z: 65.2,  hint: 'Under the lantern sakura trees' },
+  { id: 22, name: 'Sundial Starlight Cube', flavor: 'white',      color: '#FAF3E4', accent: '#D8C4FF', x: -3.8,  z: -66.5, hint: 'Starlight Ridge terrace' },
+  { id: 23, name: 'Astrolabe Obsidian Bar', flavor: 'dark',       color: '#2B1B22', accent: '#B894FF', x: 4.2,   z: -71.0, hint: 'North behind Crystal Sundial', favoriteBy: 'ken'  },
 ];
 
 export const WISH_MESSAGES: readonly string[] = [

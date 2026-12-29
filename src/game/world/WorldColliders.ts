@@ -89,6 +89,29 @@ export const WORLD_CIRCLE_COLLIDERS: readonly CircleObstacle[] = [
   { x: -25.2, z: -28.0, radius: 0.56 },
   { x: -29.5, z: -37.2, radius: 0.72 },
   { x: -21.8, z: -31.8, radius: 0.60 },
+
+  // ── Cloudberry Hill Sky Windmill Base (60, 26) ──
+  { x: 60.0, z: 26.0, radius: 3.1 },
+
+  // ── Moonlight Falls Cliff Face Rocks (-58, -14) (plunge pool edge stays open) ──
+  { x: -61.8, z: -15.5, radius: 2.8 },
+  { x: -58.2, z: -18.2, radius: 2.6 },
+  { x: -54.8, z: -17.0, radius: 2.0 },
+
+  // ── Blossom Grove Sakura Tree Trunks (10, 62) ──
+  { x: 4.2,  z: 58.4, radius: 0.54 },
+  { x: 15.8, z: 58.8, radius: 0.54 },
+  { x: 4.0,  z: 65.6, radius: 0.54 },
+  { x: 16.0, z: 65.2, radius: 0.54 },
+  { x: 7.4,  z: 69.2, radius: 0.52 },
+  { x: 12.8, z: 69.4, radius: 0.52 },
+
+  // ── Starlight Ridge Crystal Sundial & Corner Pillars (0, -68) ──
+  { x: 0.0,  z: -68.0, radius: 1.5 },
+  { x: -6.8, z: -63.4, radius: 0.62 },
+  { x: 6.8,  z: -63.4, radius: 0.62 },
+  { x: -6.8, z: -72.6, radius: 0.62 },
+  { x: 6.8,  z: -72.6, radius: 0.62 },
 ];
 
 /** Solid box colliders for Garden beds, fences, hearth, shelves & benches. */

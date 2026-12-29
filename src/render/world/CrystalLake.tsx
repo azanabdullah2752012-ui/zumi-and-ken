@@ -9,6 +9,7 @@ import {
   LAKE_SHORE_RADIUS,
   LAKE_WATER_Y,
 } from '../../game/world/TerrainHeightfield';
+import { getCedarPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 
 interface CrystalLakeProps {
   sim: SimulationEngine;
@@ -90,6 +91,24 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
   const koiGroupRef = useRef<THREE.Group>(null);
   const stonesRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const walnut = useMemo(() => getWalnutPBR(), []);
+  const cedar = useMemo(() => getCedarPBR(), []);
+  const stone = useMemo(() => getStonePBR(), []);
+
+  // Precomputed continuous arched bridge handrail curve (cleanly seated into all 4 end posts)
+  const bridgeRailGeo = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16;
+      const x = -1.6 + t * 3.2;
+      const y = 0.68 + Math.sin(t * Math.PI) * 0.42;
+      pts.push(new THREE.Vector3(x, y, 0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.TubeGeometry(curve, 24, 0.055, 8, false);
+  }, []);
+
+  useEffect(() => () => bridgeRailGeo.dispose(), [bridgeRailGeo]);
 
   const waterMat = useMemo(
     () =>
@@ -237,8 +256,17 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
 
       {/* Instanced Wet River Pebbles & Boulders hugging 360° Shoreline */}
       <instancedMesh ref={stonesRef} args={[undefined, undefined, shoreStones.length]} castShadow receiveShadow>
-        <dodecahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#B5AFA4" roughness={0.86} />
+        <dodecahedronGeometry args={[1, 2]} />
+        <meshPhysicalMaterial
+          color="#ADA69A"
+          map={stone.map}
+          bumpMap={stone.bumpMap}
+          bumpScale={0.04}
+          roughnessMap={stone.roughnessMap}
+          roughness={0.56}
+          clearcoat={0.22}
+          clearcoatRoughness={0.38}
+        />
       </instancedMesh>
 
       {/* Grounded Shoreline Reeds & Cattails */}
@@ -255,17 +283,34 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
         </group>
       ))}
 
-      {/* Notched Green Lily Pads & Layered Pastel Lotus Blooms */}
+      {/* Notched Green Lily Pads & Sculpted Multi-Petal Lotus Blooms */}
       {lilyPads.map(([lx, lz, s, flowerCol], i) => (
         <group key={i} position={[lx, LAKE_WATER_Y + 0.03, lz]}>
           <mesh rotation={[-Math.PI * 0.5, 0, i * 1.4]}>
-            <circleGeometry args={[s, 18, 0.28, Math.PI * 2 - 0.56]} />
-            <meshStandardMaterial color="#4FA85E" roughness={0.76} />
+            <circleGeometry args={[s, 22, 0.28, Math.PI * 2 - 0.56]} />
+            <meshPhysicalMaterial color="#469653" roughness={0.42} clearcoat={0.25} clearcoatRoughness={0.32} />
           </mesh>
-          <mesh position={[0.06, 0.09, 0]}>
-            <dodecahedronGeometry args={[s * 0.28, 1]} />
-            <meshStandardMaterial color={flowerCol} roughness={0.58} />
-          </mesh>
+          {/* Outer + inner petal ring + golden stamen */}
+          <group position={[0.05, 0.045, 0]}>
+            {[0, 1, 2, 3, 4, 5].map((p) => {
+              const a = (p / 6) * Math.PI * 2;
+              return (
+                <mesh
+                  key={p}
+                  position={[Math.cos(a) * s * 0.16, 0.035, Math.sin(a) * s * 0.16]}
+                  rotation={[0.45, -a, 0]}
+                  scale={[0.55, 1.15, 0.28]}
+                >
+                  <sphereGeometry args={[s * 0.22, 7, 6]} />
+                  <meshStandardMaterial color={flowerCol} roughness={0.52} />
+                </mesh>
+              );
+            })}
+            <mesh position={[0, 0.055, 0]}>
+              <sphereGeometry args={[s * 0.09, 8, 6]} />
+              <meshStandardMaterial color="#FFE082" emissive="#FFB84D" emissiveIntensity={0.25} roughness={0.48} />
+            </mesh>
+          </group>
         </group>
       ))}
 
@@ -273,101 +318,216 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
       <group ref={koiGroupRef}>
         {['#FF9A5C', '#FFF0D8', '#FF7868', '#FFD068', '#FF9A5C', '#FFF4E4'].map((c, i) => (
           <mesh key={i} scale={[1.65, 0.36, 0.62]}>
-            <sphereGeometry args={[0.16, 8, 6]} />
-            <meshStandardMaterial color={c} roughness={0.35} />
+            <sphereGeometry args={[0.16, 10, 8]} />
+            <meshPhysicalMaterial color={c} roughness={0.28} clearcoat={0.6} clearcoatRoughness={0.2} />
           </mesh>
         ))}
       </group>
 
-      {/* Solid Grounded Wooden Pier extending from dry bank out over deep water */}
+      {/* Solid Grounded Cedar Wooden Pier extending from dry bank out over deep water */}
       <group position={[11.2, 0.14, 12.1]} rotation={[0, -0.45, 0]}>
         <mesh position={[0, 0.08, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.65, 0.14, 3.2]} />
-          <meshStandardMaterial color="#B07A4D" roughness={0.88} />
+          <boxGeometry args={[1.68, 0.14, 3.24]} />
+          <meshPhysicalMaterial
+            map={cedar.map}
+            bumpMap={cedar.bumpMap}
+            bumpScale={0.03}
+            roughnessMap={cedar.roughnessMap}
+            roughness={0.78}
+            clearcoat={0.24}
+            clearcoatRoughness={0.34}
+          />
         </mesh>
-        {[[-0.68, -1.25], [0.68, -1.25], [-0.68, 0], [0.68, 0], [-0.68, 1.25], [0.68, 1.25]].map(([px, pz], i) => (
-          <mesh key={i} position={[px, -0.65, pz]} castShadow>
-            <cylinderGeometry args={[0.09, 0.1, 1.85, 6]} />
-            <meshStandardMaterial color="#734E34" roughness={0.92} />
+        {/* Crossbeams under decking */}
+        {[-1.25, 0, 1.25].map((bz, i) => (
+          <mesh key={`beam-${i}`} position={[0, -0.05, bz]} castShadow>
+            <boxGeometry args={[1.62, 0.12, 0.14]} />
+            <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.03} roughness={0.86} />
           </mesh>
         ))}
-        {/* Pier mooring bollard */}
+        {[[-0.68, -1.25], [0.68, -1.25], [-0.68, 0], [0.68, 0], [-0.68, 1.25], [0.68, 1.25]].map(([px, pz], i) => (
+          <mesh key={i} position={[px, -0.65, pz]} castShadow>
+            <cylinderGeometry args={[0.095, 0.11, 1.85, 8]} />
+            <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.035} roughness={0.88} />
+          </mesh>
+        ))}
+        {/* Pier mooring bollard with brushed brass cap */}
         <mesh position={[0.68, 0.38, 1.25]} castShadow>
-          <cylinderGeometry args={[0.09, 0.1, 0.5, 6]} />
-          <meshStandardMaterial color="#6D4830" roughness={0.9} />
+          <cylinderGeometry args={[0.09, 0.105, 0.5, 8]} />
+          <meshStandardMaterial map={walnut.map} roughness={0.84} />
+        </mesh>
+        <mesh position={[0.68, 0.64, 1.25]}>
+          <cylinderGeometry args={[0.098, 0.098, 0.04, 12]} />
+          <meshPhysicalMaterial color="#D8AE63" metalness={0.94} roughness={0.24} />
         </mesh>
       </group>
 
-      {/* Curved Wooden Arch Footbridge anchored cleanly on the NW cove bank */}
+      {/* Seamless Curved Cedar Arch Footbridge anchored cleanly on all 4 corners */}
       <group position={[7.4, 0.24, 5.2]} rotation={[0, -0.58, 0]}>
-        {[-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].map((bx, i) => {
-          const archY = Math.cos((bx / 1.8) * Math.PI * 0.45) * 0.44;
+        {/* Continuous solid arch stringer beams underneath the deck planks */}
+        {[-0.78, 0.78].map((sz, i) => (
+          <mesh key={`str-${i}`} position={[0, -0.74, sz]} castShadow>
+            <boxGeometry args={[3.35, 0.18, 0.16]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.88} />
+          </mesh>
+        ))}
+        {[-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].map((bx, i) => {
+          const t = (bx + 1.6) / 3.2;
+          const archY = Math.sin(t * Math.PI) * 0.42;
+          const slope = Math.cos(t * Math.PI) * 0.42 * (Math.PI / 3.2);
           return (
-            <mesh key={i} position={[bx, archY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[0.56, 0.13, 1.9]} />
-              <meshStandardMaterial color="#B58152" roughness={0.88} />
+            <mesh key={i} position={[bx, archY, 0]} rotation={[0, 0, slope * 0.75]} castShadow receiveShadow>
+              <boxGeometry args={[0.54, 0.14, 1.94]} />
+              <meshPhysicalMaterial
+                map={cedar.map}
+                bumpMap={cedar.bumpMap}
+                bumpScale={0.03}
+                roughnessMap={cedar.roughnessMap}
+                roughness={0.76}
+                clearcoat={0.2}
+                clearcoatRoughness={0.35}
+              />
             </mesh>
           );
         })}
-        {/* Arched handrails + grounded vertical corner posts on all 4 ends */}
+        {/* Seamless CatmullRom handrails seated squarely into all 4 grounded posts */}
         {[-0.85, 0.85].map((rz, i) => (
           <group key={i}>
-            <mesh position={[0, -0.5, rz]} rotation={[0, 0, Math.PI * 0.14]} castShadow>
-              <torusGeometry args={[1.76, 0.06, 8, 28, Math.PI * 0.72]} />
-              <meshStandardMaterial color="#8A5C3C" roughness={0.9} />
+            <mesh geometry={bridgeRailGeo} position={[0, 0, rz]} castShadow>
+              <meshPhysicalMaterial
+                map={walnut.map}
+                bumpMap={walnut.bumpMap}
+                bumpScale={0.025}
+                roughness={0.58}
+                clearcoat={0.35}
+                clearcoatRoughness={0.24}
+              />
             </mesh>
-            {[-1.55, 1.55].map((px, j) => (
-              <mesh key={j} position={[px, 0.22, rz]} castShadow>
-                <cylinderGeometry args={[0.06, 0.075, 0.9, 6]} />
-                <meshStandardMaterial color="#734E34" roughness={0.92} />
-              </mesh>
-            ))}
+            {[-1.6, -0.55, 0.55, 1.6].map((px, j) => {
+              const t = (px + 1.6) / 3.2;
+              const topY = 0.68 + Math.sin(t * Math.PI) * 0.42;
+              const h = topY + 0.18;
+              return (
+                <group key={j} position={[px, h * 0.5 - 0.18, rz]}>
+                  <mesh castShadow>
+                    <cylinderGeometry args={[0.06, 0.075, h, 8]} />
+                    <meshStandardMaterial map={walnut.map} roughness={0.86} />
+                  </mesh>
+                  {(j === 0 || j === 3) && (
+                    <mesh position={[0, h * 0.5 + 0.035, 0]}>
+                      <sphereGeometry args={[0.075, 10, 8]} />
+                      <meshPhysicalMaterial color="#D8AE63" metalness={0.93} roughness={0.25} />
+                    </mesh>
+                  )}
+                </group>
+              );
+            })}
           </group>
         ))}
       </group>
 
-      {/* Solid Planked Wooden Rowboat parked beside pier in open water */}
+      {/* Solid Varnished Clearcoat Walnut Rowboat with Brass Oarlocks & Inner Floor Ribs */}
       <group ref={boatRef} position={[13.2, LAKE_WATER_Y + 0.08, 10.6]} rotation={[0, 0.65, 0]}>
-        <mesh position={[0, 0.04, 0]} receiveShadow castShadow>
-          <boxGeometry args={[1.32, 0.14, 2.38]} />
-          <meshStandardMaterial color="#8F5D38" roughness={0.9} />
+        {/* Thick solid bottom hull floor */}
+        <mesh position={[0, 0.02, 0]} receiveShadow castShadow>
+          <boxGeometry args={[1.38, 0.18, 2.48]} />
+          <meshPhysicalMaterial
+            color="#7B4E2D"
+            map={walnut.map}
+            bumpMap={walnut.bumpMap}
+            bumpScale={0.03}
+            roughnessMap={walnut.roughnessMap}
+            roughness={0.55}
+            clearcoat={0.58}
+            clearcoatRoughness={0.16}
+          />
         </mesh>
-        {[-0.64, 0.64].map((sx, i) => (
-          <mesh key={`hull-${i}`} position={[sx, 0.18, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.14, 0.42, 2.42]} />
-            <meshStandardMaterial color="#B0784B" roughness={0.86} />
+        {/* Interior wooden floor ribbing slats */}
+        {[-0.85, -0.42, 0, 0.42, 0.85].map((rz, i) => (
+          <mesh key={`rib-${i}`} position={[0, 0.125, rz]} receiveShadow>
+            <boxGeometry args={[1.18, 0.04, 0.14]} />
+            <meshStandardMaterial map={cedar.map} roughness={0.8} />
           </mesh>
         ))}
-        <mesh position={[0, 0.18, 1.24]} castShadow receiveShadow>
-          <boxGeometry args={[1.18, 0.42, 0.24]} />
-          <meshStandardMaterial color="#B0784B" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.2, -1.24]} castShadow receiveShadow>
-          <boxGeometry args={[1.26, 0.44, 0.2]} />
-          <meshStandardMaterial color="#9E6A40" roughness={0.88} />
-        </mesh>
-        <mesh position={[0, 0.24, -0.18]} castShadow receiveShadow>
-          <boxGeometry args={[1.22, 0.09, 0.42]} />
-          <meshStandardMaterial color="#CFA06A" roughness={0.84} />
-        </mesh>
-        <group ref={leftOarRef} position={[-0.72, 0.36, 0.06]}>
-          <mesh position={[-0.48, -0.1, 0]} rotation={[0, 0, Math.PI * 0.42]} castShadow>
-            <cylinderGeometry args={[0.028, 0.028, 1.25, 6]} />
-            <meshStandardMaterial color="#7C5234" roughness={0.9} />
+        {/* Thick clinker gunwale side walls */}
+        {[-0.66, 0.66].map((sx, i) => (
+          <mesh key={`hull-${i}`} position={[sx, 0.21, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.16, 0.46, 2.5]} />
+            <meshPhysicalMaterial
+              color="#9B653D"
+              map={walnut.map}
+              bumpMap={walnut.bumpMap}
+              bumpScale={0.03}
+              roughnessMap={walnut.roughnessMap}
+              roughness={0.46}
+              clearcoat={0.68}
+              clearcoatRoughness={0.14}
+            />
           </mesh>
-          <mesh position={[-0.98, -0.22, 0]} rotation={[0, 0, Math.PI * 0.42]}>
-            <boxGeometry args={[0.16, 0.36, 0.04]} />
-            <meshStandardMaterial color="#C8945C" roughness={0.84} />
+        ))}
+        {/* Tapered bow & solid transom stern */}
+        <mesh position={[0, 0.22, 1.26]} castShadow receiveShadow>
+          <boxGeometry args={[1.28, 0.46, 0.28]} />
+          <meshPhysicalMaterial
+            color="#9B653D"
+            map={walnut.map}
+            bumpMap={walnut.bumpMap}
+            bumpScale={0.03}
+            roughness={0.48}
+            clearcoat={0.65}
+            clearcoatRoughness={0.15}
+          />
+        </mesh>
+        <mesh position={[0, 0.22, -1.26]} castShadow receiveShadow>
+          <boxGeometry args={[1.38, 0.48, 0.22]} />
+          <meshPhysicalMaterial
+            color="#8D5A36"
+            map={walnut.map}
+            bumpMap={walnut.bumpMap}
+            bumpScale={0.03}
+            roughness={0.5}
+            clearcoat={0.62}
+            clearcoatRoughness={0.16}
+          />
+        </mesh>
+        {/* Solid Cedar bench seat */}
+        <mesh position={[0, 0.28, -0.18]} castShadow receiveShadow>
+          <boxGeometry args={[1.26, 0.1, 0.44]} />
+          <meshPhysicalMaterial
+            map={cedar.map}
+            bumpMap={cedar.bumpMap}
+            bumpScale={0.025}
+            roughness={0.54}
+            clearcoat={0.45}
+            clearcoatRoughness={0.2}
+          />
+        </mesh>
+        {/* Brushed Brass Oarlock Sockets */}
+        {[-0.72, 0.72].map((ox, i) => (
+          <mesh key={`lock-${i}`} position={[ox, 0.44, 0.06]}>
+            <cylinderGeometry args={[0.048, 0.055, 0.11, 10]} />
+            <meshPhysicalMaterial color="#DFB86C" metalness={0.95} roughness={0.22} />
+          </mesh>
+        ))}
+        {/* Joined Oars (properly anchored inside oarlock sockets!) */}
+        <group ref={leftOarRef} position={[-0.72, 0.46, 0.06]}>
+          <mesh position={[-0.44, -0.09, 0]} rotation={[0, 0, Math.PI * 0.42]} castShadow>
+            <cylinderGeometry args={[0.03, 0.032, 1.32, 8]} />
+            <meshPhysicalMaterial map={walnut.map} roughness={0.52} clearcoat={0.45} clearcoatRoughness={0.18} />
+          </mesh>
+          <mesh position={[-0.98, -0.23, 0]} rotation={[0, 0, Math.PI * 0.42]} castShadow>
+            <boxGeometry args={[0.18, 0.42, 0.045]} />
+            <meshPhysicalMaterial map={cedar.map} roughness={0.5} clearcoat={0.4} clearcoatRoughness={0.22} />
           </mesh>
         </group>
-        <group ref={rightOarRef} position={[0.72, 0.36, 0.06]}>
-          <mesh position={[0.48, -0.1, 0]} rotation={[0, 0, -Math.PI * 0.42]} castShadow>
-            <cylinderGeometry args={[0.028, 0.028, 1.25, 6]} />
-            <meshStandardMaterial color="#7C5234" roughness={0.9} />
+        <group ref={rightOarRef} position={[0.72, 0.46, 0.06]}>
+          <mesh position={[0.44, -0.09, 0]} rotation={[0, 0, -Math.PI * 0.42]} castShadow>
+            <cylinderGeometry args={[0.03, 0.032, 1.32, 8]} />
+            <meshPhysicalMaterial map={walnut.map} roughness={0.52} clearcoat={0.45} clearcoatRoughness={0.18} />
           </mesh>
-          <mesh position={[0.98, -0.22, 0]} rotation={[0, 0, -Math.PI * 0.42]}>
-            <boxGeometry args={[0.16, 0.36, 0.04]} />
-            <meshStandardMaterial color="#C8945C" roughness={0.84} />
+          <mesh position={[0.98, -0.23, 0]} rotation={[0, 0, -Math.PI * 0.42]} castShadow>
+            <boxGeometry args={[0.18, 0.42, 0.045]} />
+            <meshPhysicalMaterial map={cedar.map} roughness={0.5} clearcoat={0.4} clearcoatRoughness={0.22} />
           </mesh>
         </group>
         <mesh ref={wakeRef} position={[0, -0.06, -1.55]} rotation={[-Math.PI * 0.5, 0, 0]} visible={false}>

@@ -31,14 +31,14 @@ console.log('[PASS] 1. All 4 benches seat player & auto-stand on movement');
 // 2. All 12 Star Shards are unique and inside play bounds
 assert.equal(STAR_SHARDS.length, 12, 'Should have 12 Star Shards');
 for (const s of STAR_SHARDS) {
-  assert.ok(Math.hypot(s.x, s.z) < 52, `Shard ${s.id} inside expanded bounds`);
+  assert.ok(Math.hypot(s.x, s.z) < 88, `Shard ${s.id} inside expanded bounds`);
 }
 console.log('[PASS] 2. All 12 Star Shards valid & reachable');
-assert.equal(CHOCOLATES.length, 16, 'Should have 16 artisanal Chocolates');
+assert.equal(CHOCOLATES.length, 24, 'Should have 24 artisanal Chocolates');
 for (const c of CHOCOLATES) {
-  assert.ok(Math.hypot(c.x, c.z) < 52, `Chocolate ${c.id} inside expanded bounds`);
+  assert.ok(Math.hypot(c.x, c.z) < 88, `Chocolate ${c.id} inside expanded bounds`);
 }
-console.log('[PASS] 2b. All 16 artisanal Chocolates valid & reachable');
+console.log('[PASS] 2b. All 24 artisanal Chocolates valid & reachable');
 
 // 3. Contextual lookup finds Tea Table, Garden beds, Lanterns, Telescope, Mushroom Lamp
 assert.equal(findNearestInteractable(-15.4, -11.6)?.kind, 'tea_table');

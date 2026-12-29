@@ -207,7 +207,7 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
         </group>
 
         {/* Interior warm lighting */}
-        <pointLight ref={homeLightRef} position={[0, 2.4, -0.5]} color="#FFD08A" distance={14} intensity={0.9} />
+        <pointLight ref={homeLightRef} position={[0, 2.7, -0.4]} color="#FFD08A" distance={15} decay={2} intensity={0.78} />
 
         {/* Fading Pitched Plum-Terracotta Roof */}
         <mesh position={[0, 4.15, 0]} rotation={[0, Math.PI * 0.25, 0]} castShadow>
@@ -269,7 +269,7 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
           </mesh>
         </group>
 
-        <pointLight ref={cottageLightRef} position={[0.4, 2.2, -0.4]} color="#E6C8FF" distance={11} intensity={0.7} />
+        <pointLight ref={cottageLightRef} position={[0.4, 2.5, -0.4]} color="#E6C8FF" distance={12} decay={2} intensity={0.62} />
 
         {/* Fading Forest-Green Gable Cone Roof */}
         <mesh position={[0, 3.85, 0]} rotation={[0, Math.PI * 0.25, 0]} castShadow>
@@ -372,7 +372,7 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
           <meshStandardMaterial color="#FFF6CE" emissive="#FFD470" emissiveIntensity={1.25} />
         </mesh>
 
-        <pointLight ref={lookoutLightRef} position={[0, 2.3, -0.4]} color="#FFE29A" distance={15} intensity={0.6} />
+        <pointLight ref={lookoutLightRef} position={[0, 2.6, -0.4]} color="#FFE29A" distance={16} decay={2} intensity={0.55} />
 
         {/* Fading Gazebo Roof */}
         <mesh position={[0, 3.9, 0]} rotation={[0, Math.PI * 0.25, 0]} castShadow>

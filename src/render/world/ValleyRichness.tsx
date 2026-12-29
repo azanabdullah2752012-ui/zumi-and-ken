@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getTerrainHeight } from '../../game/world/TerrainHeightfield';
 import type { SimulationEngine } from '../../game/core/SimulationEngine';
+import { getBarkPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 
-const EXTRA_GRASS = 480;
-const EXTRA_FLOWERS = 240;
+const EXTRA_GRASS = 720;
+const EXTRA_FLOWERS = 360;
 const PETAL_COUNT = 64;
 
 interface ValleyRichnessProps {
@@ -40,6 +41,9 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
   const campLightRef = useRef<THREE.PointLight>(null);
   const fairyBulbRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const bark = useMemo(() => getBarkPBR(), []);
+  const walnut = useMemo(() => getWalnutPBR(), []);
+  const stone = useMemo(() => getStonePBR(), []);
 
   const grassItems = useMemo(() => {
     const out: { x: number; y: number; z: number; s: number; yaw: number }[] = [];
@@ -47,7 +51,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < EXTRA_GRASS; i++) {
       const a = rand() * Math.PI * 2;
-      const r = 2.6 + Math.sqrt(rand()) * 47.0;
+      const r = 2.6 + Math.sqrt(rand()) * 82.0;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (isOnClearZone(x, z)) continue;
@@ -69,7 +73,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < EXTRA_FLOWERS; i++) {
       const a = rand() * Math.PI * 2;
-      const r = 3.0 + Math.sqrt(rand()) * 45.0;
+      const r = 3.0 + Math.sqrt(rand()) * 80.0;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (isOnClearZone(x, z)) continue;
@@ -87,9 +91,9 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
   const perimeterTrees = useMemo(() => {
     const out: { x: number; y: number; z: number; s: number; pine: boolean; col: string }[] = [];
     const cols = ['#569C58', '#68AD60', '#4A8C50', '#E8C6E8', '#78B86A'];
-    for (let i = 0; i < 46; i++) {
-      const ang = (i / 46) * Math.PI * 2 + (i % 2) * 0.04;
-      const r = 49.0 + (i % 3) * 2.4;
+    for (let i = 0; i < 64; i++) {
+      const ang = (i / 64) * Math.PI * 2 + (i % 2) * 0.03;
+      const r = 84.0 + (i % 3) * 3.5;
       const x = Math.cos(ang) * r;
       const z = Math.sin(ang) * r;
       out.push({
@@ -214,25 +218,41 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
         {perimeterTrees.map((tr, i) => (
           <group key={i} position={[tr.x, tr.y, tr.z]} scale={tr.s}>
             <mesh position={[0, 1.2, 0]} castShadow>
-              <cylinderGeometry args={[0.2, 0.34, 2.4, 6]} />
-              <meshStandardMaterial color="#734E36" roughness={0.94} />
+              <cylinderGeometry args={[0.2, 0.34, 2.4, 8]} />
+              <meshStandardMaterial
+                color="#734E36"
+                bumpMap={bark.bumpMap}
+                bumpScale={0.04}
+                roughnessMap={bark.roughnessMap}
+                roughness={0.94}
+              />
             </mesh>
             {tr.pine ? (
               <>
-                <mesh position={[0, 2.7, 0]} castShadow>
-                  <coneGeometry args={[1.65, 2.6, 6]} />
+                <mesh position={[0, 2.55, 0]} scale={[1.25, 0.85, 1.25]} castShadow>
+                  <dodecahedronGeometry args={[1.38, 1]} />
                   <meshStandardMaterial color={tr.col} roughness={0.9} />
                 </mesh>
-                <mesh position={[0, 4.1, 0]} castShadow>
-                  <coneGeometry args={[1.25, 2.1, 6]} />
+                <mesh position={[0, 3.65, 0]} scale={[0.98, 0.86, 0.98]} castShadow>
+                  <dodecahedronGeometry args={[1.15, 1]} />
                   <meshStandardMaterial color={tr.col} roughness={0.88} />
+                </mesh>
+                <mesh position={[0, 4.55, 0]} castShadow>
+                  <dodecahedronGeometry args={[0.78, 1]} />
+                  <meshStandardMaterial color={tr.col} roughness={0.86} />
                 </mesh>
               </>
             ) : (
-              <mesh position={[0, 3.0, 0]} castShadow>
-                <dodecahedronGeometry args={[1.65, 1]} />
-                <meshStandardMaterial color={tr.col} roughness={0.88} />
-              </mesh>
+              <>
+                <mesh position={[0, 3.0, 0]} castShadow>
+                  <dodecahedronGeometry args={[1.65, 1]} />
+                  <meshStandardMaterial color={tr.col} roughness={0.88} />
+                </mesh>
+                <mesh position={[0.78, 2.65, 0.35]} castShadow>
+                  <dodecahedronGeometry args={[1.05, 1]} />
+                  <meshStandardMaterial color={tr.col} roughness={0.88} />
+                </mesh>
+              </>
             )}
           </group>
         ))}
@@ -243,30 +263,36 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
         {[0, 1, 2, 3, 4, 5, 6].map((i) => {
           const a = (i / 7) * Math.PI * 2;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.85, 0.14, Math.sin(a) * 0.85]} receiveShadow>
-              <dodecahedronGeometry args={[0.24, 0]} />
-              <meshStandardMaterial color="#9E9A92" roughness={0.94} />
+            <mesh key={i} position={[Math.cos(a) * 0.85, 0.14, Math.sin(a) * 0.85]} receiveShadow castShadow>
+              <dodecahedronGeometry args={[0.24, 1]} />
+              <meshStandardMaterial
+                color="#9E9A92"
+                map={stone.map}
+                bumpMap={stone.bumpMap}
+                bumpScale={0.03}
+                roughness={0.92}
+              />
             </mesh>
           );
         })}
         <mesh position={[0, 0.12, 0]} rotation={[0.1, 0.4, Math.PI * 0.5]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.9, 6]} />
-          <meshStandardMaterial color="#6D4830" roughness={0.92} />
+          <cylinderGeometry args={[0.09, 0.09, 0.9, 8]} />
+          <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.03} roughness={0.92} />
         </mesh>
         <mesh position={[0, 0.14, 0]} rotation={[0.1, -0.5, Math.PI * 0.5]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.9, 6]} />
-          <meshStandardMaterial color="#6D4830" roughness={0.92} />
+          <cylinderGeometry args={[0.09, 0.09, 0.9, 8]} />
+          <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.03} roughness={0.92} />
         </mesh>
         <mesh position={[0, 0.28, 0]}>
           <octahedronGeometry args={[0.24, 0]} />
           <meshStandardMaterial ref={campEmberRef} color="#FFD478" emissive="#FF7C2E" emissiveIntensity={1.2} />
         </mesh>
-        <pointLight ref={campLightRef} position={[0, 0.7, 0]} color="#FFA95C" distance={10} intensity={0.8} />
+        <pointLight ref={campLightRef} position={[0, 1.35, 0]} color="#FFA95C" distance={11} decay={2} intensity={0.65} />
         {/* Two Cozy Log Stump Seats */}
         {[[-1.55, 0.2], [1.45, -0.3]].map(([sx, sz], i) => (
           <mesh key={i} position={[sx, 0.24, sz]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.32, 0.36, 0.48, 8]} />
-            <meshStandardMaterial color="#8A5C3C" roughness={0.92} />
+            <cylinderGeometry args={[0.32, 0.36, 0.48, 10]} />
+            <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.03} roughness={0.86} />
           </mesh>
         ))}
       </group>

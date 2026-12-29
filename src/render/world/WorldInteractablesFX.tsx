@@ -128,7 +128,7 @@ export function WorldInteractablesFX({ sim, onShardCollect }: WorldInteractables
 
       {/* Special Cozy Trio Motes (bench sitting) & Violet Starlight Trail (riding Ken!) */}
       <group ref={motesRef} visible={false}>
-        <pointLight color="#FFE09E" distance={9} intensity={1.1} position={[0, 1.1, 0]} />
+        <pointLight color="#FFE09E" distance={10} decay={2} intensity={0.75} position={[0, 1.5, 0]} />
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
           <mesh key={i}>
             <octahedronGeometry args={[0.055, 0]} />

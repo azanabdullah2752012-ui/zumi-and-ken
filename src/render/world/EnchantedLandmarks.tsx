@@ -146,7 +146,7 @@ export function EnchantedLandmarks({ sim }: EnchantedLandmarksProps) {
           <octahedronGeometry args={[0.55, 0]} />
           <meshStandardMaterial color="#FFF6DA" emissive="#FFD470" emissiveIntensity={1.5} />
         </mesh>
-        <pointLight position={[0, 3.5, 0]} color="#D2AAFF" distance={16} intensity={0.95} />
+        <pointLight position={[0, 4.4, 0]} color="#D2AAFF" distance={16} decay={2} intensity={0.8} />
       </group>
 
       {/* 2. STARLIGHT ORCHARD GIANT GLOWING MUSHROOMS (-28, -32) */}

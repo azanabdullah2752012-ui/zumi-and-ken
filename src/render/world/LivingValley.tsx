@@ -8,6 +8,8 @@ import { CrystalLake } from './CrystalLake';
 import { ValleyRichness } from './ValleyRichness';
 import { CocoaMagic } from './CocoaMagic';
 import { EnchantedLandmarks } from './EnchantedLandmarks';
+import { GrandOuterZones } from './GrandOuterZones';
+import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
 const GRASS_COUNT = 520;
@@ -61,11 +63,16 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
   const gardenBloomRefs = useRef<(THREE.Group | null)[]>([]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const meadow = useMemo(() => getMeadowPBR(), []);
+  const stone = useMemo(() => getStonePBR(), []);
+  const walnut = useMemo(() => getWalnutPBR(), []);
+  const cedar = useMemo(() => getCedarPBR(), []);
+  const bark = useMemo(() => getBarkPBR(), []);
 
   // Smoothly blended terrain matching the Soft Storybook 60-30-10 palette
   const terrainGeo = useMemo(() => {
     const size = WORLD_HALF_SIZE * 2;
-    const g = new THREE.PlaneGeometry(size, size, 104, 104);
+    const g = new THREE.PlaneGeometry(size, size, 128, 128);
     g.rotateX(-Math.PI * 0.5);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
@@ -128,6 +135,10 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
     addTrail(18.5, -14.5, 32.0, -23.5, 11, 0.5); // Woodland → Crystal Arch
     addTrail(-16.5, -14.5, -25.5, -28.5, 11, 0.5); // Home → Starlight Orchard
     addTrail(-2.2, 4.5, -5.8, 19.5, 10, 0.4);    // Meadow → Wishing Well
+    addTrail(24.0, 14.0, 53.5, 25.5, 14, 0.7);   // Lake → Cloudberry Hill
+    addTrail(-26.0, -4.0, -51.0, -11.5, 13, 0.65); // West → Moonlight Falls
+    addTrail(2.5, 20.0, 9.5, 55.5, 16, 0.65);    // South → Blossom Grove
+    addTrail(0.0, -27.0, 0.0, -59.0, 15, 0.3);   // Lookout → Starlight Ridge
     return out;
   }, []);
 
@@ -248,9 +259,9 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
 
   const horizonHills: [number, number, number, number, number][] = useMemo(
     () => [
-      [0, -76, 42, 14, 24], [-54, -64, 34, 12, 22], [56, -62, 36, 13, 24],
-      [-78, -8, 30, 11.5, 28], [78, -6, 32, 12, 28], [-56, 64, 36, 11, 24],
-      [56, 62, 38, 12, 24], [0, 78, 44, 11, 24],
+      [0, -122, 62, 22, 34], [-86, -104, 52, 18, 32], [88, -102, 54, 19, 34],
+      [-124, -12, 46, 17, 42], [124, -10, 48, 18, 42], [-88, 104, 54, 17, 34],
+      [88, 102, 56, 18, 34], [0, 124, 66, 17, 34],
     ],
     []
   );
@@ -482,7 +493,7 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
   return (
     <group name="LivingValleyR3">
       <color ref={bgRef} attach="background" args={['#C2E6FF']} />
-      <fog ref={fogRef} attach="fog" args={['#D6EEFF', 46, 152]} />
+      <fog ref={fogRef} attach="fog" args={['#D6EEFF', 56, 230]} />
 
       <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#7FC464', 1.1]} />
       <directionalLight
@@ -491,12 +502,16 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         intensity={2.1}
         color="#FFF9EB"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-left={-32}
-        shadow-camera-right={32}
-        shadow-camera-top={32}
-        shadow-camera-bottom={-32}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={2}
+        shadow-camera-far={95}
+        shadow-camera-left={-36}
+        shadow-camera-right={36}
+        shadow-camera-top={36}
+        shadow-camera-bottom={-36}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.03}
       />
       <directionalLight ref={moonRef} position={[-14, 18, -14]} intensity={0} color="#A8B8FF" />
 
@@ -559,13 +574,26 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         ))}
       </group>
 
-      {/* Connected Valley Terrain & Cobblestone Paths */}
+      {/* Connected Valley Terrain & Cobblestone Paths with PBR micro-relief */}
       <mesh geometry={terrainGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.94} />
+        <meshStandardMaterial
+          vertexColors
+          bumpMap={meadow.bumpMap}
+          bumpScale={0.045}
+          roughnessMap={meadow.roughnessMap}
+          roughness={0.94}
+        />
       </mesh>
-      <instancedMesh ref={stonesRef} args={[undefined, undefined, steppingStones.length]} receiveShadow>
-        <cylinderGeometry args={[0.7, 0.76, 1, 7]} />
-        <meshStandardMaterial color="#D8CFC0" roughness={0.92} />
+      <instancedMesh ref={stonesRef} args={[undefined, undefined, steppingStones.length]} receiveShadow castShadow>
+        <cylinderGeometry args={[0.7, 0.76, 1, 9]} />
+        <meshStandardMaterial
+          color="#D6CCB9"
+          map={stone.map}
+          bumpMap={stone.bumpMap}
+          bumpScale={0.035}
+          roughnessMap={stone.roughnessMap}
+          roughness={0.9}
+        />
       </instancedMesh>
 
       {/* Crossed Multi-Blade Instanced Grass Tufts & Wildflowers */}
@@ -613,6 +641,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <CocoaMagic sim={sim} onChocolateCollect={onChocolateCollect} />
       {/* Crystal Arch, Giant Glowing Mushrooms, Wishing Well, Rainbow Mist, Wish Lanterns & Shooting Stars */}
       <EnchantedLandmarks sim={sim} />
+      {/* Four Grand Outer Magical Zones: Cloudberry Hill, Moonlight Falls, Blossom Grove, Starlight Ridge */}
+      <GrandOuterZones sim={sim} />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
       <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>
@@ -717,16 +747,30 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         <group key={i} position={[bx, getTerrainHeight(bx, bz) + yBoost, bz]} rotation={[0, yaw, 0]}>
           <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.55, 0.09, 0.5]} />
-            <meshStandardMaterial color="#B68254" roughness={0.88} />
+            <meshPhysicalMaterial
+              map={cedar.map}
+              bumpMap={cedar.bumpMap}
+              bumpScale={0.025}
+              roughness={0.62}
+              clearcoat={0.32}
+              clearcoatRoughness={0.28}
+            />
           </mesh>
           <mesh position={[0, 0.68, -0.22]} rotation={[0.12, 0, 0]} castShadow>
             <boxGeometry args={[1.55, 0.32, 0.08]} />
-            <meshStandardMaterial color="#A87448" roughness={0.9} />
+            <meshPhysicalMaterial
+              map={cedar.map}
+              bumpMap={cedar.bumpMap}
+              bumpScale={0.025}
+              roughness={0.64}
+              clearcoat={0.28}
+              clearcoatRoughness={0.3}
+            />
           </mesh>
           {[-0.6, 0.6].map((lx, j) => (
             <mesh key={j} position={[lx, 0.17, 0]} castShadow>
               <boxGeometry args={[0.12, 0.34, 0.42]} />
-              <meshStandardMaterial color="#7C543A" roughness={0.92} />
+              <meshStandardMaterial map={walnut.map} roughness={0.84} />
             </mesh>
           ))}
         </group>
@@ -782,10 +826,16 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <group ref={treesGroupRef}>
         {trees.map(([x, z, s, kind], i) => (
           <group key={i} position={[x, getTerrainHeight(x, z), z]} scale={s}>
-            {/* Tapered trunk with root flare */}
+            {/* Tapered bark-textured trunk with root flare */}
             <mesh position={[0, 1.05, 0]} castShadow>
               <cylinderGeometry args={[0.2, 0.38, 2.2, 8]} />
-              <meshStandardMaterial color="#7C543A" roughness={0.94} />
+              <meshStandardMaterial
+                color="#785136"
+                bumpMap={bark.bumpMap}
+                bumpScale={0.04}
+                roughnessMap={bark.roughnessMap}
+                roughness={0.94}
+              />
             </mesh>
             {kind === 'pine' ? (
               <>

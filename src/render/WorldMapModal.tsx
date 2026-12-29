@@ -45,6 +45,10 @@ const ZONE_SPAWN: Record<ZoneId, [number, number]> = {
   cocoa_meadow: [-30.0, 26.2],
   crystal_grotto: [35.0, -21.0],
   starlight_orchard: [-25.5, -26.5],
+  cloudberry_hill: [54.5, 29.0],
+  moonlight_waterfall: [-51.5, -10.5],
+  blossom_grove: [10.0, 56.5],
+  observatory_ridge: [0, -60.5],
 };
 
 export function WorldMapModal({ open, positions, onClose, onFastTravel }: WorldMapModalProps) {
@@ -74,7 +78,7 @@ export function WorldMapModal({ open, positions, onClose, onFastTravel }: WorldM
           <rect x="6" y="6" width={SIZE - 12} height={SIZE - 12} rx="22" fill="#e6f1d9" stroke="rgba(40,62,48,0.16)" strokeWidth="2" />
 
           {/* Subtle outer compass ring */}
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={(52 / (WORLD_HALF_SIZE * 2)) * (SIZE - PAD * 2)} fill="none" stroke="rgba(64,92,68,0.18)" strokeDasharray="5 6" strokeWidth="1.5" />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={(88 / (WORLD_HALF_SIZE * 2)) * (SIZE - PAD * 2)} fill="none" stroke="rgba(64,92,68,0.18)" strokeDasharray="5 6" strokeWidth="1.5" />
 
           {/* Zone soft color pools (clickable fast-travel!) */}
           {ZONES.map((zdef) => {
