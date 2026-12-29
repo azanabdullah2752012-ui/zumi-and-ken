@@ -2,8 +2,8 @@
  * Single source of truth for valley terrain height, exact lake basin math, and soft bounds.
  * Pure TypeScript — shared by SimulationEngine, NavGrid, CrystalLake, LivingValley, and HybridCamera.
  */
-export const WORLD_HALF_SIZE = 36;
-export const WORLD_PLAY_RADIUS = 31;
+export const WORLD_HALF_SIZE = 58;
+export const WORLD_PLAY_RADIUS = 52;
 
 // Exact shared lake geometry constants — guarantees water NEVER floods dry banks!
 export const LAKE_CENTER_X = 15.5;
@@ -28,8 +28,14 @@ export function getTerrainHeight(x: number, z: number): number {
   // Flat clearing around Cozy Home (-14, -9) and central Open Meadow (0, 0)
   const homeFlat = Math.max(0, 1 - Math.hypot(x + 14, z + 9) / 8.5);
   const meadowFlat = Math.max(0, 1 - Math.hypot(x, z) / 8.0);
-  const flatten = Math.max(homeFlat, meadowFlat);
-  const landH = (gentle + micro) * (1 - flatten * 0.8) + lookoutHill;
+  const cocoaFlat = Math.max(0, 1 - Math.hypot(x + 34, z - 24) / 11.0);
+  const crystalFlat = Math.max(0, 1 - Math.hypot(x - 35, z + 26) / 11.0);
+  const orchardFlat = Math.max(0, 1 - Math.hypot(x + 28, z + 32) / 11.0);
+  const wellFlat = Math.max(0, 1 - Math.hypot(x + 6, z - 22) / 6.0);
+  const flatten = Math.max(homeFlat, meadowFlat, cocoaFlat, crystalFlat, orchardFlat, wellFlat);
+  const distCenter = Math.hypot(x, z);
+  const outerLift = Math.max(0, (distCenter - 32) / 22) ** 1.6 * 1.15;
+  const landH = (gentle + micro) * (1 - flatten * 0.82) + lookoutHill + outerLift * (1 - flatten * 0.85);
 
   // Mathematically exact lake bowl:
   //   r >= 12.0 -> normal rolling valley land

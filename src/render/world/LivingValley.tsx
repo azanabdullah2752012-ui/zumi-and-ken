@@ -6,6 +6,9 @@ import type { SimulationEngine } from '../../game/core/SimulationEngine';
 import { ExplorableStructures } from './ExplorableStructures';
 import { CrystalLake } from './CrystalLake';
 import { ValleyRichness } from './ValleyRichness';
+import { CocoaMagic } from './CocoaMagic';
+import { EnchantedLandmarks } from './EnchantedLandmarks';
+import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
 const GRASS_COUNT = 520;
 const FLOWER_COUNT = 140;
@@ -16,6 +19,7 @@ const STAR_COUNT = 520;
 interface LivingValleyProps {
   sim: SimulationEngine;
   perspective?: import('../camera/HybridCamera').CameraPerspective;
+  onChocolateCollect: (choco: ChocolateDef, count: number) => void;
 }
 
 /**
@@ -27,7 +31,7 @@ interface LivingValleyProps {
  * - Crossed multi-blade instanced grass tufts (wind-responsive, zero per-frame allocations)
  * - Warm path lantern posts & richer 520-star deep indigo night sky
  */
-export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) {
+export function LivingValley({ sim, perspective = 'third', onChocolateCollect }: LivingValleyProps) {
   const skyColor = useRef(new THREE.Color());
   const fogColor = useRef(new THREE.Color());
   const sunCol = useRef(new THREE.Color());
@@ -61,7 +65,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
   // Smoothly blended terrain matching the Soft Storybook 60-30-10 palette
   const terrainGeo = useMemo(() => {
     const size = WORLD_HALF_SIZE * 2;
-    const g = new THREE.PlaneGeometry(size, size, 80, 80);
+    const g = new THREE.PlaneGeometry(size, size, 104, 104);
     g.rotateX(-Math.PI * 0.5);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
@@ -119,7 +123,11 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
     addTrail(-1.8, -1.2, -11.5, -7.8, 9, 0.4);   // Meadow → Cozy Home
     addTrail(0, -1.8, 0, -19.2, 12, 0.12);       // Meadow → Lookout stone steps
     addTrail(-1.5, 1.4, -9.2, 8.6, 8, 0.35);     // Meadow → Garden
-    addTrail(1.8, 0.8, 7.6, 4.6, 6, 0.28);       // Meadow → Pond Bridge
+    addTrail(1.8, 0.8, 7.6, 4.6, 6, 0.28);       // Meadow → Lake Bridge
+    addTrail(-14.5, 13.0, -30.5, 22.8, 12, 0.6); // Garden → Cocoa Meadow
+    addTrail(18.5, -14.5, 32.0, -23.5, 11, 0.5); // Woodland → Crystal Arch
+    addTrail(-16.5, -14.5, -25.5, -28.5, 11, 0.5); // Home → Starlight Orchard
+    addTrail(-2.2, 4.5, -5.8, 19.5, 10, 0.4);    // Meadow → Wishing Well
     return out;
   }, []);
 
@@ -240,9 +248,9 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
 
   const horizonHills: [number, number, number, number, number][] = useMemo(
     () => [
-      [0, -46, 26, 9, 16], [-32, -38, 22, 8, 14], [34, -36, 24, 8.5, 15],
-      [-48, -6, 20, 7.5, 18], [48, -4, 22, 8, 18], [-34, 38, 24, 7, 15],
-      [34, 36, 26, 7.5, 16], [0, 48, 28, 7, 16],
+      [0, -76, 42, 14, 24], [-54, -64, 34, 12, 22], [56, -62, 36, 13, 24],
+      [-78, -8, 30, 11.5, 28], [78, -6, 32, 12, 28], [-56, 64, 36, 11, 24],
+      [56, 62, 38, 12, 24], [0, 78, 44, 11, 24],
     ],
     []
   );
@@ -474,7 +482,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
   return (
     <group name="LivingValleyR3">
       <color ref={bgRef} attach="background" args={['#C2E6FF']} />
-      <fog ref={fogRef} attach="fog" args={['#D6EEFF', 28, 92]} />
+      <fog ref={fogRef} attach="fog" args={['#D6EEFF', 46, 152]} />
 
       <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#7FC464', 1.1]} />
       <directionalLight
@@ -601,6 +609,10 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       <ExplorableStructures sim={sim} perspective={perspective} />
       {/* Dense Instanced Soft Storybook Valley Richness */}
       <ValleyRichness sim={sim} />
+      {/* Cocoa Meadow, Fountain & 16 Artisanal Chocolates */}
+      <CocoaMagic sim={sim} onChocolateCollect={onChocolateCollect} />
+      {/* Crystal Arch, Giant Glowing Mushrooms, Wishing Well, Rainbow Mist, Wish Lanterns & Shooting Stars */}
+      <EnchantedLandmarks sim={sim} />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
       <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>

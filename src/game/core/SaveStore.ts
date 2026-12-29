@@ -11,6 +11,7 @@ export interface WorldSaveData {
   timeOfDay: number;
   weatherTarget: WeatherId;
   collectedShards: number[];
+  collectedChocolates?: number[];
   gardenGrowth: number[];
   lanternsOn: boolean[];
   mushroomLampOn: boolean;
@@ -28,6 +29,7 @@ export function serializeWorld(sim: SimulationEngine): WorldSaveData {
     timeOfDay: sim.clock.timeOfDay,
     weatherTarget: sim.weather.state.target,
     collectedShards: Array.from(sim.collectedShards),
+    collectedChocolates: Array.from(sim.collectedChocolates),
     gardenGrowth: [...sim.gardenGrowth],
     lanternsOn: [...sim.lanternsOn],
     mushroomLampOn: sim.mushroomLampOn,
@@ -53,12 +55,17 @@ export function isValidSave(raw: unknown): raw is WorldSaveData {
 }
 
 export function applySave(sim: SimulationEngine, data: WorldSaveData): void {
-  sim.player.x = Math.max(-29, Math.min(29, data.player.x));
-  sim.player.z = Math.max(-29, Math.min(29, data.player.z));
+  sim.player.x = Math.max(-50, Math.min(50, data.player.x));
+  sim.player.z = Math.max(-50, Math.min(50, data.player.z));
   sim.player.yaw = Number.isFinite(data.player.yaw) ? data.player.yaw : Math.PI;
   sim.clock.setTimeOfDay(data.timeOfDay);
   sim.weather.setTarget(data.weatherTarget, 10);
   sim.collectedShards = new Set(data.collectedShards.filter((n) => Number.isInteger(n) && n >= 0 && n < 12));
+  if (Array.isArray(data.collectedChocolates)) {
+    sim.collectedChocolates = new Set(
+      data.collectedChocolates.filter((n) => Number.isInteger(n) && n >= 0 && n < 16)
+    );
+  }
   if (data.gardenGrowth.length === 2) {
     sim.gardenGrowth = data.gardenGrowth.map((v) => Math.max(0, Math.min(3, Math.round(v))));
   }

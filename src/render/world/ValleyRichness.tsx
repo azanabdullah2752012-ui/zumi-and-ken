@@ -47,7 +47,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < EXTRA_GRASS; i++) {
       const a = rand() * Math.PI * 2;
-      const r = 2.6 + Math.sqrt(rand()) * 27.5;
+      const r = 2.6 + Math.sqrt(rand()) * 47.0;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (isOnClearZone(x, z)) continue;
@@ -69,7 +69,7 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < EXTRA_FLOWERS; i++) {
       const a = rand() * Math.PI * 2;
-      const r = 3.0 + Math.sqrt(rand()) * 26.0;
+      const r = 3.0 + Math.sqrt(rand()) * 45.0;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (isOnClearZone(x, z)) continue;
@@ -87,17 +87,16 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
   const perimeterTrees = useMemo(() => {
     const out: { x: number; y: number; z: number; s: number; pine: boolean; col: string }[] = [];
     const cols = ['#569C58', '#68AD60', '#4A8C50', '#E8C6E8', '#78B86A'];
-    for (let i = 0; i < 38; i++) {
-      const ang = (i / 38) * Math.PI * 2 + (i % 2) * 0.05;
-      const r = 27.5 + (i % 3) * 2.1;
+    for (let i = 0; i < 46; i++) {
+      const ang = (i / 46) * Math.PI * 2 + (i % 2) * 0.04;
+      const r = 49.0 + (i % 3) * 2.4;
       const x = Math.cos(ang) * r;
       const z = Math.sin(ang) * r;
-      if (Math.hypot(x, z + 22.5) < 7.2) continue; // Keep Scenic Lookout sky view open!
       out.push({
         x,
         y: getTerrainHeight(x, z),
         z,
-        s: 0.95 + (i % 4) * 0.2,
+        s: 1.15 + (i % 4) * 0.25,
         pine: i % 2 === 0,
         col: cols[i % cols.length],
       });

@@ -113,6 +113,9 @@ export class SimulationEngine {
   public hearthLit = true;
   public teaSteamTimer = 0;
   public collectedShards: Set<number> = new Set();
+  public collectedChocolates: Set<number> = new Set();
+  public chocoSteamTimer = 0;
+  public wishBurstTimer = 0;
   public storyIndex = 0;
   public ball: FetchBallState = {
     active: false,
@@ -351,6 +354,8 @@ export class SimulationEngine {
       this.player.y = getWalkableFloorHeight(this.player.x, this.player.z);
     }
     if (this.teaSteamTimer > 0) this.teaSteamTimer = Math.max(0, this.teaSteamTimer - dt);
+    if (this.chocoSteamTimer > 0) this.chocoSteamTimer = Math.max(0, this.chocoSteamTimer - dt);
+    if (this.wishBurstTimer > 0) this.wishBurstTimer = Math.max(0, this.wishBurstTimer - dt);
     this.updateFetchBall(dt);
 
     // 2. Independent autonomous updates (skip Ken AI while being ridden!)

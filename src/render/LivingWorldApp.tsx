@@ -25,10 +25,13 @@ import { loadWorld, saveWorld } from '../game/core/SaveStore';
 import { getZoneAt } from '../game/world/ZoneRegistry';
 import { getStructureAt } from '../game/world/StructureRegistry';
 import {
+  CHOCOLATES,
+  ChocolateDef,
   findNearestInteractable,
   InteractableDef,
   STAR_SHARDS,
   STORY_ENTRIES,
+  WISH_MESSAGES,
 } from '../game/world/InteractablesRegistry';
 import { WeatherId, WeatherSystem } from '../game/world/WeatherSystem';
 import { WorldAmbience } from './audio/WorldAmbience';
@@ -65,6 +68,7 @@ interface WorldSceneProps {
   touchMoveRef: React.MutableRefObject<{ x: number; z: number; jump: boolean }>;
   descendHeldRef: React.MutableRefObject<boolean>;
   onShardCollect: (count: number) => void;
+  onChocolateCollect: (choco: ChocolateDef, count: number) => void;
   onClearFocus: () => void;
   onSnapshot: (snap: HudSnapshot) => void;
 }
@@ -82,6 +86,7 @@ interface HudSnapshot {
   isNight: boolean;
   promptLabel: string | null;
   shardCount: number;
+  chocoCount: number;
   isSitting: boolean;
   sittingBenchId: string | null;
   isRidingKen: boolean;
@@ -127,6 +132,7 @@ function LivingWorldScene({
   touchMoveRef,
   descendHeldRef,
   onShardCollect,
+  onChocolateCollect,
   onClearFocus,
   onSnapshot,
 }: WorldSceneProps) {
@@ -196,6 +202,10 @@ function LivingWorldScene({
         else if (interact.kind === 'picnic') promptLabel = 'Have Picnic (E)';
         else if (interact.kind === 'signpost') promptLabel = 'Read Directions (E)';
         else if (interact.kind === 'mailbox') promptLabel = 'Check Postcard (E)';
+        else if (interact.kind === 'choco_fountain') promptLabel = 'Sip Hot Cocoa (E)';
+        else if (interact.kind === 'choco_table') promptLabel = 'Share Chocolates (E)';
+        else if (interact.kind === 'wishing_well') promptLabel = 'Make a Wish (E)';
+        else if (interact.kind === 'crystal_arch') promptLabel = 'Touch Crystal Arch (E)';
       }
       onSnapshot({
         zoneName: sim.player.inBoat ? 'Rowing on the Lake' : indoor ? `Inside ${indoor.name}` : z.name,
@@ -210,6 +220,7 @@ function LivingWorldScene({
         isNight,
         promptLabel,
         shardCount: sim.collectedShards.size,
+        chocoCount: sim.collectedChocolates.size,
         isSitting: Boolean(sim.player.sittingBenchId),
         sittingBenchId: sim.player.sittingBenchId,
         isRidingKen: sim.player.ridingKen,
@@ -221,7 +232,7 @@ function LivingWorldScene({
 
   return (
     <>
-      <LivingValley sim={sim} perspective={perspective} />
+      <LivingValley sim={sim} perspective={perspective} onChocolateCollect={onChocolateCollect} />
       <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
       <PlayerCompanion sim={sim} actionStateRef={playerActionRef} hidden={cameraMode === 'follow' && perspective === 'first'} />
@@ -299,6 +310,7 @@ export function LivingWorldApp() {
     isNight: false,
     promptLabel: null,
     shardCount: 0,
+    chocoCount: 0,
     isSitting: false,
     sittingBenchId: null,
     isRidingKen: false,
@@ -317,6 +329,15 @@ export function LivingWorldApp() {
       showToast('All 12 Star Shards found! The valley sky glows for you ♥');
     } else {
       showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
+    }
+  }, [showToast]);
+
+  const handleChocolateCollect = useCallback((choco: ChocolateDef, count: number) => {
+    const fav = choco.favoriteBy === 'zumi' ? " — Zumi's favorite!" : choco.favoriteBy === 'ken' ? " — Ken's favorite!" : '';
+    if (count >= CHOCOLATES.length) {
+      showToast(`Found ${choco.name}! All ${CHOCOLATES.length} chocolates collected! ♥`);
+    } else {
+      showToast(`Found ${choco.name}${fav} (${count}/${CHOCOLATES.length})`);
     }
   }, [showToast]);
 
@@ -404,7 +425,33 @@ export function LivingWorldApp() {
         sim.interactCallBoth();
         showToast('Laid out snacks — calling Zumi & Ken for a meadow picnic!');
       } else if (item.kind === 'signpost') {
-        showToast('N: Lookout · NW: Cozy Home · NE: Woodland · SW: Garden · SE: Massive Lake');
+        showToast('N: Lookout · NW: Starlight Orchard · NE: Crystal Arch · SW: Cocoa Meadow · SE: Lake');
+      } else if (item.kind === 'choco_fountain') {
+        playerActionRef.current = { state: 'picnic', timer: 2.8 };
+        sim.chocoSteamTimer = 10;
+        sim.agents.zumi.hopTimer = 0.8;
+        sim.agents.ken.hopTimer = 0.6;
+        showToast('Sipped warm velvet cocoa from the Chocolate Fountain!');
+      } else if (item.kind === 'choco_table') {
+        playerActionRef.current = { state: 'pet', timer: 1.6 };
+        sim.interactCallBoth();
+        sim.agents.zumi.lastSpeech = 'Strawberry truffle!';
+        sim.agents.ken.lastSpeech = '…Dark cocoa. Good.';
+        sim.agents.zumi.speechTimer = 2.8;
+        sim.agents.ken.speechTimer = 2.8;
+        showToast('Sharing chocolates with Zumi & Ken at the Tasting Table! ♥');
+      } else if (item.kind === 'wishing_well') {
+        playerActionRef.current = { state: 'call', timer: 1.2 };
+        sim.wishBurstTimer = 4.5;
+        const msg = WISH_MESSAGES[sim.storyIndex % WISH_MESSAGES.length];
+        sim.storyIndex += 1;
+        showToast(msg);
+      } else if (item.kind === 'crystal_arch') {
+        playerActionRef.current = { state: 'call', timer: 1.4 };
+        sim.wishBurstTimer = 3.5;
+        sim.agents.zumi.happyTimer = 2.2;
+        sim.agents.ken.happyTimer = 2.2;
+        showToast('Starlight chimes ripple through the Crystal Arch!');
       } else if (item.kind === 'mailbox') {
         const mail = [
           'Postcard from Zumi: "Thank you for visiting our valley today!"',
@@ -615,7 +662,7 @@ export function LivingWorldApp() {
         <Canvas
           shadows="soft"
           dpr={[1, 1.5]}
-          camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 160 }}
+          camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 260 }}
           gl={{
             antialias: true,
             preserveDrawingBuffer: true,
@@ -638,6 +685,7 @@ export function LivingWorldApp() {
             touchMoveRef={touchMoveRef}
             descendHeldRef={descendHeldRef}
             onShardCollect={handleShardCollect}
+            onChocolateCollect={handleChocolateCollect}
             onClearFocus={() => setFocusTarget(null)}
             onSnapshot={setHud}
           />
@@ -690,9 +738,11 @@ export function LivingWorldApp() {
           type="button"
           className="lw-btn lw-shard-pill"
           onClick={() => setJournalOpen((v) => !v)}
-          title="Open Valley Journal (Star Shards)"
+          title="Open Valley Journal (Star Shards & Chocolates)"
         >
           <Star size={12} fill="currentColor" /> {hud.shardCount}/{STAR_SHARDS.length}
+          <span style={{ opacity: 0.6 }}>·</span>
+          <span>🍫 {hud.chocoCount}/{CHOCOLATES.length}</span>
           <BookOpen size={12} />
         </button>
       </div>
@@ -708,13 +758,23 @@ export function LivingWorldApp() {
             </button>
           </div>
           <div className="lw-journal-meta">
-            <span>Star Shards Found: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
+            <span>Shards: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
+            <span>Chocolates: <b>{hud.chocoCount}/{CHOCOLATES.length}</b></span>
           </div>
           <div className="lw-journal-list">
+            {CHOCOLATES.map((c) => {
+              const found = sim.collectedChocolates.has(c.id);
+              return (
+                <div key={`ch-${c.id}`} className={`lw-journal-item ${found ? 'is-found' : ''}`}>
+                  <span>{found ? '🍫' : '○'}</span>
+                  <span>{found ? c.name : c.hint}</span>
+                </div>
+              );
+            })}
             {STAR_SHARDS.map((s) => {
               const found = sim.collectedShards.has(s.id);
               return (
-                <div key={s.id} className={`lw-journal-item ${found ? 'is-found' : ''}`}>
+                <div key={`sh-${s.id}`} className={`lw-journal-item ${found ? 'is-found' : ''}`}>
                   <span>{found ? '✓' : '○'}</span>
                   <span>{s.hint}</span>
                 </div>
