@@ -9,6 +9,7 @@ import {
   Heart,
   Image,
   Lock,
+  Map as MapIcon,
   Megaphone,
   Sparkles,
   Star,
@@ -44,6 +45,9 @@ import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
 import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
+import { WorldMapModal } from './WorldMapModal';
+import { getTerrainHeight } from '../game/world/TerrainHeightfield';
+import type { ZoneId } from '../game/world/ZoneRegistry';
 import './livingWorld.css';
 
 interface CallRippleState {
@@ -294,6 +298,7 @@ export function LivingWorldApp() {
   const [toast, setToast] = useState<string | null>(null);
   const [telescopeOn, setTelescopeOn] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [photoMode, setPhotoMode] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const toastTimerRef = useRef<number | null>(null);
@@ -578,6 +583,10 @@ export function LivingWorldApp() {
         setPhotoMode((v) => !v);
         return;
       }
+      if (e.key.toLowerCase() === 'm' && !e.repeat) {
+        setMapOpen((v) => !v);
+        return;
+      }
       if (e.key.toLowerCase() === 'f' && input.mode === 'follow' && !e.repeat) {
         handleTossBall();
         return;
@@ -599,6 +608,8 @@ export function LivingWorldApp() {
         });
       } else if (action.toggleLock) {
         setCameraLocked((v) => !v);
+      } else if (action.escape && mapOpen) {
+        setMapOpen(false);
       } else if (action.escape && telescopeOn) {
         setTelescopeOn(false);
       } else if (action.escape && input.mode === 'observe') {
@@ -654,7 +665,28 @@ export function LivingWorldApp() {
       window.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleRide, handleTossBall, input, sim, telescopeOn]);
+  }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleRide, handleTossBall, input, mapOpen, sim, telescopeOn]);
+
+  const handleFastTravel = useCallback((_zoneId: ZoneId, label: string, x: number, z: number) => {
+    sim.player.inBoat = false;
+    sim.player.sittingBenchId = null;
+    sim.player.ridingKen = false;
+    sim.player.x = x;
+    sim.player.z = z;
+    sim.player.y = getTerrainHeight(x, z);
+    sim.player.speed = 0;
+    sim.player.hopY = 0;
+    sim.player.hopVel = 0;
+    // Bring Zumi & Ken along softly nearby so your companions never feel stranded
+    sim.agents.zumi.x = x - 1.8;
+    sim.agents.zumi.z = z + 1.2;
+    sim.agents.ken.x = x + 1.8;
+    sim.agents.ken.z = z + 1.2;
+    sim.agents.zumi.staying = false;
+    sim.agents.ken.staying = false;
+    setMapOpen(false);
+    showToast(`Traveled to ${label} with Zumi & Ken!`);
+  }, [showToast, sim]);
 
   return (
     <div className={`lw-shell ${hud.isNight ? 'is-night' : ''}`}>
@@ -748,6 +780,23 @@ export function LivingWorldApp() {
       </div>
       )}
 
+      {/* Valley Map & Fast-Travel Modal (M) */}
+      <WorldMapModal
+        open={!photoMode && mapOpen}
+        positions={{
+          playerX: sim.player.x,
+          playerZ: sim.player.z,
+          zumiX: sim.agents.zumi.x,
+          zumiZ: sim.agents.zumi.z,
+          kenX: sim.agents.ken.x,
+          kenZ: sim.agents.ken.z,
+          collectedChocolates: sim.collectedChocolates,
+          collectedShards: sim.collectedShards,
+        }}
+        onClose={() => setMapOpen(false)}
+        onFastTravel={handleFastTravel}
+      />
+
       {/* Valley Journal Drawer (Shard Hints & Sky Rings progress) */}
       {!photoMode && journalOpen && (
         <div className="lw-journal">
@@ -811,6 +860,14 @@ export function LivingWorldApp() {
         </button>
         <button type="button" className="lw-btn" onClick={cycleWeather} title="Cycle Weather">
           <CloudRain size={14} /><span>{hud.weather}</span>
+        </button>
+        <button
+          type="button"
+          className={`lw-btn ${mapOpen ? 'is-active' : ''}`}
+          onClick={() => setMapOpen((v) => !v)}
+          title="Open Valley Map & Fast Travel (M)"
+        >
+          <MapIcon size={14} /><span>Map (M)</span>
         </button>
         <button type="button" className="lw-btn" onClick={() => setPhotoMode(true)} title="Photo / Postcard Mode (P)">
           <Image size={14} />

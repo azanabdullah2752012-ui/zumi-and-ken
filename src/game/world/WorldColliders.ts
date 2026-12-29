@@ -63,6 +63,32 @@ export const WORLD_CIRCLE_COLLIDERS: readonly CircleObstacle[] = [
   // ── Scenic Lookout Interior Fixtures ──
   { x: -1.4, z: -24.0,  radius: 0.44 }, // Beacon pedestal
   { x: 1.1,  z: -23.85, radius: 0.32 }, // Brass telescope tripod
+
+  // ── Cocoa Meadow Landmarks & Candy-Blossom Trees ──
+  { x: -34.0, z: 24.0, radius: 2.35 }, // Chocolate Fountain basin
+  { x: -31.2, z: 21.8, radius: 0.95 }, // Chocolate Tasting Table
+  { x: -39.5, z: 21.5, radius: 0.56 },
+  { x: -37.8, z: 29.2, radius: 0.58 },
+  { x: -29.2, z: 28.8, radius: 0.52 },
+  { x: -28.0, z: 19.2, radius: 0.50 },
+  { x: -35.0, z: 17.5, radius: 0.54 },
+  { x: -41.5, z: 27.0, radius: 0.60 },
+
+  // ── Stone Wishing Well ──
+  { x: -6.0, z: 22.0, radius: 1.15 },
+
+  // ── Crystal Arch Pillars (center walkway at 35, -26 stays wide open!) ──
+  { x: 31.6, z: -26.0, radius: 1.05 },
+  { x: 38.4, z: -26.0, radius: 1.05 },
+
+  // ── Starlight Orchard Giant Glowing Mushroom Stalks ──
+  { x: -28.0, z: -32.0, radius: 0.88 },
+  { x: -24.2, z: -34.2, radius: 0.70 },
+  { x: -31.8, z: -29.8, radius: 0.74 },
+  { x: -32.5, z: -35.2, radius: 0.64 },
+  { x: -25.2, z: -28.0, radius: 0.56 },
+  { x: -29.5, z: -37.2, radius: 0.72 },
+  { x: -21.8, z: -31.8, radius: 0.60 },
 ];
 
 /** Solid box colliders for Garden beds, fences, hearth, shelves & benches. */

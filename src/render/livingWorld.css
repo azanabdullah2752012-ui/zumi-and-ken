@@ -633,3 +633,115 @@
 @media (max-width: 780px) {
   .lw-hint { display: none; }
 }
+
+/* Interactive Storybook Valley Map & Fast-Travel Modal */
+.lw-map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 22, 34, 0.42);
+  backdrop-filter: blur(8px);
+}
+
+.lw-map-card {
+  width: min(500px, 100%);
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(255, 252, 246, 0.96);
+  border: 1px solid rgba(40, 62, 48, 0.16);
+  box-shadow: 0 22px 54px rgba(14, 24, 20, 0.28);
+  color: #203025;
+}
+
+.lw-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lw-map-head strong {
+  display: block;
+  font-size: 16px;
+}
+
+.lw-map-sub {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.lw-map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+}
+
+.lw-map-zone {
+  cursor: pointer;
+}
+
+.lw-map-zone:hover circle {
+  fill-opacity: 0.78;
+  stroke: #5b3cd6;
+  stroke-width: 2;
+}
+
+.lw-map-label {
+  font-size: 10px;
+  font-weight: 800;
+  fill: #24352a;
+  paint-order: stroke;
+  stroke: rgba(255, 252, 246, 0.92);
+  stroke-width: 3px;
+}
+
+.lw-map-lake-label {
+  font-size: 10px;
+  font-weight: 800;
+  fill: #17495e;
+}
+
+.lw-map-north {
+  font-size: 11px;
+  font-weight: 800;
+  fill: #3d5244;
+}
+
+.lw-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2e4034;
+}
+
+.lw-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lw-map-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.lw-shell.is-night .lw-map-card {
+  background: rgba(24, 22, 48, 0.94);
+  color: #f4f0ff;
+  border-color: rgba(190, 178, 255, 0.28);
+}
+
+.lw-shell.is-night .lw-map-legend {
+  color: #dfd8ff;
+}
