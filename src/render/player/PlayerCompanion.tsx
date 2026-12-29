@@ -37,6 +37,10 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
   const rEyeRef = useRef<THREE.Mesh>(null);
   const lanternLightRef = useRef<THREE.PointLight>(null);
   const lanternMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const toastPropRef = useRef<THREE.Group>(null);
+  const fishPropRef = useRef<THREE.Group>(null);
+  const waterPropRef = useRef<THREE.Group>(null);
+  const cupPropRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     const torso = new THREE.CylinderGeometry(0.185, 0.235, 0.48, 16);
@@ -108,7 +112,21 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
       lArm = -0.78; rArm = -0.78;
       lElb = -0.45; rElb = -0.45;
       headYaw = Math.sin(t * 0.5) * 0.08;
-    } else if (p.sittingBenchId || p.inBoat) {
+    } else if (p.inBoat) {
+      // Rhythmic seated rowing animation synced with sweeping oars!
+      const rowing = p.speed > 0.2;
+      const stroke = rowing ? Math.sin(t * (p.speed > 6 ? 8.2 : 5.4)) : Math.sin(t * 1.4) * 0.1;
+      bodyY = -0.3;
+      bodyLean = rowing ? stroke * 0.16 : -0.02;
+      capePitch = rowing ? 0.22 + Math.max(0, stroke) * 0.14 : 0.1;
+      lLeg = -1.28; rLeg = -1.28;
+      lKnee = 1.32; rKnee = 1.32;
+      lArm = -0.92 + stroke * 0.48;
+      rArm = -0.92 + stroke * 0.48;
+      lElb = -0.58 - stroke * 0.35;
+      rElb = -0.58 - stroke * 0.35;
+      headYaw = Math.sin(t * 0.5) * 0.08;
+    } else if (p.sittingBenchId) {
       // Relaxed seated posture on any valley bench
       bodyY = -0.34 + Math.sin(t * 1.4) * 0.008;
       bodyLean = -0.05;
@@ -156,6 +174,31 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
       rElb = -0.45 + Math.sin(t * 12) * 0.28;
       headYaw = Math.sin(t * 4) * 0.12;
       capePitch = 0.16;
+    } else if (anim === 'toast') {
+      bodyLean = 0.12;
+      rArm = -1.18;
+      rElb = -0.25 + Math.sin(t * 3.8) * 0.09;
+      lArm = -0.2;
+      headPitch = 0.12;
+      capePitch = 0.14;
+    } else if (anim === 'fish') {
+      bodyLean = 0.08;
+      rArm = -1.05 + Math.sin(t * 2.2) * 0.08;
+      rElb = -0.45 + Math.sin(t * 2.2) * 0.06;
+      lArm = -0.55; lElb = -0.5;
+      headPitch = 0.14;
+    } else if (anim === 'water') {
+      bodyLean = 0.22;
+      rArm = -0.95;
+      rElb = -0.38 + Math.sin(t * 6.5) * 0.16;
+      lArm = -0.22;
+      headPitch = 0.25;
+    } else if (anim === 'picnic') {
+      bodyLean = 0.05;
+      rArm = -1.1;
+      rElb = -0.95 + Math.sin(t * 2.8) * 0.14;
+      lArm = -0.25;
+      headPitch = -0.05;
     } else {
       // Gentle alive idle breathing
       bodyY = Math.sin(t * 1.9) * 0.015;
@@ -194,6 +237,12 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
     const eyeSy = blinkCycle > 4.02 ? 0.15 : 1.0;
     if (lEyeRef.current) lEyeRef.current.scale.y = eyeSy;
     if (rEyeRef.current) rEyeRef.current.scale.y = eyeSy;
+
+    // Show/hide held 3D activity props cleanly
+    if (toastPropRef.current) toastPropRef.current.visible = anim === 'toast';
+    if (fishPropRef.current) fishPropRef.current.visible = anim === 'fish';
+    if (waterPropRef.current) waterPropRef.current.visible = anim === 'water';
+    if (cupPropRef.current) cupPropRef.current.visible = anim === 'picnic';
 
     // Hip lantern glows softly with WorldClock dusk/night
     const lInt = sim.clock.sampleLighting().lanternIntensity;
@@ -349,6 +398,55 @@ export function PlayerCompanion({ sim, actionStateRef, hidden = false }: PlayerC
               <mesh geometry={geos.hand} position={[0, -0.24, 0]} castShadow>
                 <meshStandardMaterial color={skinCol} roughness={0.72} />
               </mesh>
+              {/* Held 3D Activity Props on Right Hand */}
+              {side === 1 && (
+                <group position={[0, -0.24, 0.04]}>
+                  {/* Campfire Roasting Stick + Marshmallow */}
+                  <group ref={toastPropRef} visible={false} rotation={[0.55, 0, 0]}>
+                    <mesh position={[0, 0, 0.42]} rotation={[Math.PI * 0.5, 0, 0]}>
+                      <cylinderGeometry args={[0.015, 0.02, 0.9, 5]} />
+                      <meshStandardMaterial color="#7C543A" roughness={0.9} />
+                    </mesh>
+                    <mesh position={[0, 0, 0.86]}>
+                      <cylinderGeometry args={[0.065, 0.065, 0.1, 8]} />
+                      <meshStandardMaterial color="#FFF0D2" emissive="#FFBA62" emissiveIntensity={0.45} roughness={0.7} />
+                    </mesh>
+                  </group>
+                  {/* Wooden Fishing Rod + Line + Bobber */}
+                  <group ref={fishPropRef} visible={false} rotation={[0.28, 0, 0]}>
+                    <mesh position={[0, 0, 0.72]} rotation={[Math.PI * 0.5, 0, 0]}>
+                      <cylinderGeometry args={[0.012, 0.028, 1.55, 5]} />
+                      <meshStandardMaterial color="#8A5C36" roughness={0.88} />
+                    </mesh>
+                    <mesh position={[0, -0.62, 1.48]}>
+                      <cylinderGeometry args={[0.005, 0.005, 1.25, 4]} />
+                      <meshBasicMaterial color="#F8FAFF" />
+                    </mesh>
+                    <mesh position={[0, -1.24, 1.48]}>
+                      <sphereGeometry args={[0.065, 8, 6]} />
+                      <meshStandardMaterial color="#FF6868" roughness={0.35} />
+                    </mesh>
+                  </group>
+                  {/* Pastel Lavender Watering Can */}
+                  <group ref={waterPropRef} visible={false} rotation={[0.45, 0, 0]}>
+                    <mesh position={[0, -0.02, 0.18]}>
+                      <cylinderGeometry args={[0.11, 0.12, 0.22, 8]} />
+                      <meshStandardMaterial color="#B898E8" roughness={0.55} />
+                    </mesh>
+                    <mesh position={[0, 0.03, 0.34]} rotation={[Math.PI * 0.38, 0, 0]}>
+                      <cylinderGeometry args={[0.022, 0.032, 0.24, 6]} />
+                      <meshStandardMaterial color="#9E7FD6" roughness={0.55} />
+                    </mesh>
+                  </group>
+                  {/* Warm Ceramic Teacup */}
+                  <group ref={cupPropRef} visible={false}>
+                    <mesh position={[0, -0.02, 0.1]}>
+                      <cylinderGeometry args={[0.065, 0.055, 0.1, 8]} />
+                      <meshStandardMaterial color="#FFF6E8" roughness={0.45} />
+                    </mesh>
+                  </group>
+                </group>
+              )}
             </group>
           </group>
         ))}

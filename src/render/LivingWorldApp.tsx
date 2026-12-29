@@ -371,12 +371,15 @@ export function LivingWorldApp() {
         const sat = sim.sitOnBench(item.id, item.x, item.z, item.yaw ?? 0);
         showToast(sat ? `Resting on ${item.label} — Zumi & Ken are coming over!` : 'Stood up');
       } else if (item.kind === 'campfire') {
+        playerActionRef.current = { state: 'toast', timer: 3.4 };
         showToast('Toasted a golden marshmallow by the campfire! (+Cozy warmth)');
       } else if (item.kind === 'pier_fish') {
+        playerActionRef.current = { state: 'fish', timer: 3.2 };
         const catches = ['Sleepy Golden Koi', 'Shimmering River Pearl', 'Lavender Shell', 'Starlight Pebble', 'Tiny Origami Boat'];
         const pick = catches[Math.floor(Math.random() * catches.length)];
         showToast(`Cast your line… Caught: ${pick}!`);
       } else if (item.kind === 'picnic') {
+        playerActionRef.current = { state: 'picnic', timer: 3.0 };
         sim.interactCallBoth();
         showToast('Laid out snacks — calling Zumi & Ken for a meadow picnic!');
       } else if (item.kind === 'signpost') {
@@ -390,10 +393,12 @@ export function LivingWorldApp() {
         showToast(mail[sim.storyIndex % mail.length]);
         sim.storyIndex += 1;
       } else if (item.kind === 'tea_table') {
+        playerActionRef.current = { state: 'picnic', timer: 2.8 };
         sim.teaSteamTimer = 14;
         sim.interactCallBoth();
         showToast('Warm lavender tea brewed — calling Zumi & Ken!');
       } else if (item.kind === 'garden_bed' && item.index !== undefined) {
+        playerActionRef.current = { state: 'water', timer: 2.4 };
         const next = Math.min(3, (sim.gardenGrowth[item.index] ?? 0) + 1);
         sim.gardenGrowth[item.index] = next;
         const labels = ['Seedling', 'Sprouting', 'Budding', 'Full Bloom!'];
