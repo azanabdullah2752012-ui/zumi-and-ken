@@ -9,6 +9,7 @@ import { ValleyRichness } from './ValleyRichness';
 import { CocoaMagic } from './CocoaMagic';
 import { EnchantedLandmarks } from './EnchantedLandmarks';
 import { GrandOuterZones } from './GrandOuterZones';
+import { ValleyLifeLayer } from './ValleyLifeLayer';
 import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
@@ -643,6 +644,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <EnchantedLandmarks sim={sim} />
       {/* Four Grand Outer Magical Zones: Cloudberry Hill, Moonlight Falls, Blossom Grove, Starlight Ridge */}
       <GrandOuterZones sim={sim} />
+      {/* Dense Instanced Mid-Ground Groves, Shrubs, Boulders, Butterflies, Birds, Motes & Trail Lanterns */}
+      <ValleyLifeLayer sim={sim} />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
       <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>
