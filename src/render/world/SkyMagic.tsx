@@ -1,38 +1,12 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { SimulationEngine } from '../../game/core/SimulationEngine';
-
-export interface SkyRingDef {
-  id: number;
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-}
-
-export const SKY_RINGS: readonly SkyRingDef[] = [
-  { id: 0, x: 0,     y: 7.5,  z: -6,    yaw: 0.0 },
-  { id: 1, x: 8.5,   y: 10.2, z: -10,   yaw: -0.7 },
-  { id: 2, x: 11.5,  y: 12.2, z: 2.5,   yaw: 0.3 },
-  { id: 3, x: 0,     y: 13.8, z: 9.5,   yaw: 1.5 },
-  { id: 4, x: -11.5, y: 11.6, z: 1.5,   yaw: 0.4 },
-  { id: 5, x: -8.5,  y: 9.8,  z: -11.5, yaw: -0.8 },
-];
-
-interface SkyMagicProps {
-  sim: SimulationEngine;
-  onRingPass: (count: number) => void;
-}
 
 /**
- * Floating Sky Islands, 6 glowing Sky Rings to fly Ken through,
- * and 8 gentle fluttering meadow butterflies.
+ * Floating Story Islands high above the valley and 8 gentle fluttering meadow butterflies.
  */
-export function SkyMagic({ sim, onRingPass }: SkyMagicProps) {
+export function SkyMagic() {
   const islandRefs = useRef<(THREE.Group | null)[]>([]);
-  const ringRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const passedRef = useRef<Set<number>>(new Set());
   const butterflyRefs = useRef<(THREE.Group | null)[]>([]);
 
   const islands = useMemo<[number, number, number, number, string][]>(
@@ -61,32 +35,11 @@ export function SkyMagic({ sim, onRingPass }: SkyMagicProps) {
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
 
-    // Gentle floating island bobbing
     islands.forEach((isl, i) => {
       const g = islandRefs.current[i];
       if (g) g.position.y = isl[1] + Math.sin(t * 0.48 + i * 1.9) * 0.45;
     });
 
-    // Check flying Ken passing through glowing Sky Rings
-    const px = sim.player.x;
-    const py = sim.player.y;
-    const pz = sim.player.z;
-    SKY_RINGS.forEach((ring, i) => {
-      const m = ringRefs.current[i];
-      if (!m) return;
-      const done = passedRef.current.has(ring.id);
-      if (!done && sim.player.ridingKen && Math.hypot(px - ring.x, py - ring.y, pz - ring.z) < 2.9) {
-        passedRef.current.add(ring.id);
-        onRingPass(passedRef.current.size);
-      }
-      const mat = m.material as THREE.MeshStandardMaterial;
-      m.rotation.z = t * (done ? 0.35 : 0.9) + i;
-      mat.emissiveIntensity = done ? 0.35 : 1.15 + Math.sin(t * 3 + i) * 0.35;
-      mat.color.set(done ? '#A8F0C8' : '#FFE89E');
-      mat.emissive.set(done ? '#5CE09C' : '#C88EFF');
-    });
-
-    // Fluttering meadow butterflies
     butterflies.forEach((b, i) => {
       const g = butterflyRefs.current[i];
       if (!g) return;
@@ -113,17 +66,14 @@ export function SkyMagic({ sim, onRingPass }: SkyMagicProps) {
           position={[x, y, z]}
           scale={s}
         >
-          {/* Floating rock underside cone */}
           <mesh position={[0, -1.6, 0]} rotation={[Math.PI, 0, 0]}>
             <coneGeometry args={[3.4, 3.2, 7]} />
             <meshStandardMaterial color="#8E8696" roughness={0.95} />
           </mesh>
-          {/* Lush mossy top */}
           <mesh position={[0, 0.1, 0]} receiveShadow>
             <cylinderGeometry args={[3.6, 3.3, 0.45, 7]} />
             <meshStandardMaterial color="#7BC46E" roughness={0.9} />
           </mesh>
-          {/* Mini blossom tree on island */}
           <mesh position={[-0.9, 1.15, -0.5]}>
             <cylinderGeometry args={[0.16, 0.24, 1.7, 6]} />
             <meshStandardMaterial color="#7A5238" roughness={0.92} />
@@ -132,25 +82,11 @@ export function SkyMagic({ sim, onRingPass }: SkyMagicProps) {
             <dodecahedronGeometry args={[1.15, 1]} />
             <meshStandardMaterial color={treeCol} roughness={0.85} />
           </mesh>
-          {/* Glowing sky crystal landmark */}
           <mesh position={[1.1, 1.05, 0.6]}>
             <octahedronGeometry args={[0.48, 0]} />
             <meshStandardMaterial color="#FFF6D6" emissive="#C89EFF" emissiveIntensity={1.4} />
           </mesh>
         </group>
-      ))}
-
-      {/* 6 Glowing Sky Rings to fly Ken through */}
-      {SKY_RINGS.map((r, i) => (
-        <mesh
-          key={r.id}
-          ref={(el) => { ringRefs.current[i] = el; }}
-          position={[r.x, r.y, r.z]}
-          rotation={[0, r.yaw, 0]}
-        >
-          <torusGeometry args={[2.1, 0.12, 10, 32]} />
-          <meshStandardMaterial color="#FFE89E" emissive="#C88EFF" emissiveIntensity={1.2} roughness={0.3} />
-        </mesh>
       ))}
 
       {/* 8 Fluttering Meadow Butterflies */}

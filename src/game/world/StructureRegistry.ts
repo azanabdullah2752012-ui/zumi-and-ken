@@ -214,5 +214,20 @@ export function getWalkableFloorHeight(x: number, z: number): number {
   if (Math.hypot(x - 0, z + 22.5) <= 4.15) {
     return Math.max(ground, getTerrainHeight(0, -22.5) + 0.36);
   }
+  // 5. Pond Curved Wooden Arch Bridge (center 9.4, 5.2, yaw -0.58)
+  const bdx = x - 9.4;
+  const bdz = z - 5.2;
+  const bc = Math.cos(0.58);
+  const bs = Math.sin(0.58);
+  const blx = bdx * bc - bdz * bs;
+  const blz = bdx * bs + bdz * bc;
+  if (Math.abs(blx) <= 1.85 && Math.abs(blz) <= 1.0) {
+    const archY = 0.22 + Math.cos((blx / 1.8) * Math.PI * 0.45) * 0.48;
+    return Math.max(ground, archY);
+  }
+  // 6. Pond Wooden Pier deck (center 11.2, 12.1, top = 0.28)
+  if (Math.hypot(x - 11.2, z - 12.1) <= 1.55) {
+    return Math.max(ground, 0.28);
+  }
   return ground;
 }

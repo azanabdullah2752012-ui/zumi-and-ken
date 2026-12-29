@@ -39,7 +39,7 @@ import { CameraMode, FocusTarget, InputRouter } from './input/InputRouter';
 import { PlayerCompanion } from './player/PlayerCompanion';
 import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
-import { SkyMagic, SKY_RINGS } from './world/SkyMagic';
+import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import './livingWorld.css';
 
@@ -65,7 +65,6 @@ interface WorldSceneProps {
   touchMoveRef: React.MutableRefObject<{ x: number; z: number; jump: boolean }>;
   descendHeldRef: React.MutableRefObject<boolean>;
   onShardCollect: (count: number) => void;
-  onRingPass: (count: number) => void;
   onClearFocus: () => void;
   onSnapshot: (snap: HudSnapshot) => void;
 }
@@ -77,6 +76,9 @@ interface HudSnapshot {
   zumiState: string;
   kenState: string;
   nearestName: string;
+  nearestId: 'zumi' | 'ken';
+  nearestDist: number;
+  nearestStaying: boolean;
   isNight: boolean;
   promptLabel: string | null;
   shardCount: number;
@@ -124,7 +126,6 @@ function LivingWorldScene({
   touchMoveRef,
   descendHeldRef,
   onShardCollect,
-  onRingPass,
   onClearFocus,
   onSnapshot,
 }: WorldSceneProps) {
@@ -190,6 +191,9 @@ function LivingWorldScene({
         zumiState: sim.agents.zumi.behavior,
         kenState: sim.agents.ken.behavior,
         nearestName: nearest.id === 'zumi' ? 'Zumi' : 'Ken',
+        nearestId: nearest.id,
+        nearestDist: Math.hypot(sim.player.x - nearest.x, sim.player.z - nearest.z),
+        nearestStaying: nearest.staying,
         isNight,
         promptLabel,
         shardCount: sim.collectedShards.size,
@@ -204,7 +208,7 @@ function LivingWorldScene({
   return (
     <>
       <LivingValley sim={sim} perspective={perspective} />
-      <SkyMagic sim={sim} onRingPass={onRingPass} />
+      <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
       <PlayerCompanion sim={sim} actionStateRef={playerActionRef} hidden={cameraMode === 'follow' && perspective === 'first'} />
       <ZumiAdapter agentRef={zumiRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('zumi'); }} />
@@ -266,7 +270,6 @@ export function LivingWorldApp() {
   const [telescopeOn, setTelescopeOn] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [photoMode, setPhotoMode] = useState(false);
-  const [ringCount, setRingCount] = useState(0);
   const [showWelcome, setShowWelcome] = useState(true);
   const toastTimerRef = useRef<number | null>(null);
   const [hud, setHud] = useState<HudSnapshot>({
@@ -276,6 +279,9 @@ export function LivingWorldApp() {
     zumiState: 'idle',
     kenState: 'idle',
     nearestName: 'Zumi',
+    nearestId: 'zumi',
+    nearestDist: 3.0,
+    nearestStaying: false,
     isNight: false,
     promptLabel: null,
     shardCount: 0,
@@ -295,10 +301,30 @@ export function LivingWorldApp() {
     showToast(`Star Shard collected! (${count}/${STAR_SHARDS.length})`);
   }, [showToast]);
 
-  const handleRingPass = useCallback((count: number) => {
-    setRingCount(count);
-    showToast(`Sky Ring cleared! (${count}/${SKY_RINGS.length})`);
-  }, [showToast]);
+  const handlePetAction = useCallback((kind: 'pet' | 'treat' | 'cuddle' | 'play' | 'stay') => {
+    const id = hud.nearestId;
+    const name = hud.nearestName;
+    if (kind === 'pet') {
+      playerActionRef.current = { state: 'pet', timer: 0.9 };
+      sim.interactPet(id);
+      showToast(`Petted ${name} softly!`);
+    } else if (kind === 'treat') {
+      playerActionRef.current = { state: 'pet', timer: 0.85 };
+      sim.interactTreat(id);
+      showToast(`Gave ${name} a warm starlight treat!`);
+    } else if (kind === 'cuddle') {
+      playerActionRef.current = { state: 'pet', timer: 1.2 };
+      sim.interactCuddle(id);
+      showToast(`Cuddling ${name} ♥`);
+    } else if (kind === 'play') {
+      playerActionRef.current = { state: 'call', timer: 0.7 };
+      sim.interactPlaySpin(id);
+      showToast(`${name} did a happy spin!`);
+    } else {
+      const res = sim.toggleStay(id);
+      showToast(res.staying ? `${name} is waiting right here` : `${name} is roaming freely again`);
+    }
+  }, [hud.nearestId, hud.nearestName, showToast, sim]);
 
   const handleContextInteract = useCallback(() => {
     if (telescopeOn) {
@@ -536,7 +562,6 @@ export function LivingWorldApp() {
             touchMoveRef={touchMoveRef}
             descendHeldRef={descendHeldRef}
             onShardCollect={handleShardCollect}
-            onRingPass={handleRingPass}
             onClearFocus={() => setFocusTarget(null)}
             onSnapshot={setHud}
           />
@@ -551,7 +576,7 @@ export function LivingWorldApp() {
             <h1>Zumi &amp; Ken&rsquo;s Valley</h1>
             <p>
               Take your time here. Sit by the pond with Zumi and Ken, explore the cottages,
-              collect the twelve fallen Star Shards, or hop on Ken and soar through the sky rings.
+              collect the twelve fallen Star Shards, or hop on Ken and soar above the valley.
             </p>
             <button type="button" className="lw-welcome-cta" onClick={() => setShowWelcome(false)}>
               Enter the Valley
@@ -584,7 +609,7 @@ export function LivingWorldApp() {
           type="button"
           className="lw-btn lw-shard-pill"
           onClick={() => setJournalOpen((v) => !v)}
-          title="Open Valley Journal (Star Shards & Sky Rings)"
+          title="Open Valley Journal (Star Shards)"
         >
           <Star size={12} fill="currentColor" /> {hud.shardCount}/{STAR_SHARDS.length}
           <BookOpen size={12} />
@@ -602,8 +627,7 @@ export function LivingWorldApp() {
             </button>
           </div>
           <div className="lw-journal-meta">
-            <span>Star Shards: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
-            <span>Sky Rings: <b>{ringCount}/{SKY_RINGS.length}</b></span>
+            <span>Star Shards Found: <b>{hud.shardCount}/{STAR_SHARDS.length}</b></span>
           </div>
           <div className="lw-journal-list">
             {STAR_SHARDS.map((s) => {
@@ -687,20 +711,35 @@ export function LivingWorldApp() {
       </div>
       )}
 
+      {/* Rich Pet Interaction Bar when standing near Zumi or Ken */}
+      {!photoMode && cameraMode === 'follow' && !hud.isRidingKen && !hud.isSitting && !telescopeOn && hud.nearestDist <= 4.2 && (
+        <div className="lw-pet-bar">
+          <span className="lw-pet-bar-name">{hud.nearestName}</span>
+          <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('pet')}>Pet</button>
+          <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('treat')}>Treat</button>
+          <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('cuddle')}>Cuddle</button>
+          <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('play')}>Spin</button>
+          <button type="button" className="lw-pet-chip" onClick={() => handlePetAction('stay')}>
+            {hud.nearestStaying ? 'Follow' : 'Stay'}
+          </button>
+          {hud.nearestId === 'ken' && (
+            <button type="button" className="lw-pet-chip is-ride" onClick={handleToggleRide}>Fly (R)</button>
+          )}
+        </div>
+      )}
+
       {/* Prominent floating contextual prompt in player's sightline (desktop key + clickable for mobile!) */}
-      {cameraMode === 'follow' && (hud.promptLabel || hud.nearKen || hud.isRidingKen) && !telescopeOn && (
+      {cameraMode === 'follow' && (hud.promptLabel || hud.isRidingKen) && !telescopeOn && (
         <button
           type="button"
           className={`lw-prompt-card ${perspective === 'first' ? 'is-fps' : ''}`}
-          onClick={hud.isRidingKen || (!hud.promptLabel && hud.nearKen) ? handleToggleRide : handleContextInteract}
+          onClick={hud.isRidingKen ? handleToggleRide : handleContextInteract}
         >
-          <span className="lw-key-badge">{hud.isRidingKen || (!hud.promptLabel && hud.nearKen) ? 'R' : 'E'}</span>
+          <span className="lw-key-badge">{hud.isRidingKen ? 'R' : 'E'}</span>
           <span>
             {hud.isRidingKen
               ? 'Dismount Ken'
-              : hud.promptLabel
-              ? hud.promptLabel.replace(/\s*\(E\)$/, '')
-              : 'Ride Ken'}
+              : hud.promptLabel!.replace(/\s*\(E\)$/, '')}
           </span>
         </button>
       )}
@@ -782,7 +821,7 @@ export function LivingWorldApp() {
               {hud.isRidingKen
                 ? 'WASD fly · Space up · Z/Ctrl down · Shift dash · R dismount'
                 : perspective === 'first'
-                ? 'WASD move · Move mouse to look · E use/sit · F ball · C view'
+                ? 'WASD move · Drag/Arrows look · E use/sit · F ball · C view'
                 : 'WASD move · E use/sit · F ball · C view · V lock'}
             </span>
           </>

@@ -44,6 +44,7 @@ export interface AgentState {
   callAnchorZ: number;
   callRepathTimer: number;
   comeWatchdog: number;
+  staying: boolean;
 }
 
 export interface PlayerState {
@@ -163,6 +164,7 @@ export class SimulationEngine {
       callAnchorZ: z,
       callRepathTimer: 0,
       comeWatchdog: 0,
+      staying: false,
     };
   }
 
@@ -306,7 +308,7 @@ export class SimulationEngine {
       this.updateAgent(this.agents.ken, this.rngBank.kenRng, dt);
     }
 
-    // 3. Hard non-clipping separation between Zumi & Ken (skip push while Ken is ridden if needed)
+    // 3. Hard non-clipping separation between Zumi & Ken
     const z = this.agents.zumi;
     const k = this.agents.ken;
     let dx = k.x - z.x;
@@ -325,6 +327,29 @@ export class SimulationEngine {
         [k.x, k.z] = clampToPlayBounds(k.x + nx * push, k.z + nz * push);
         z.y = getWalkableFloorHeight(z.x, z.z);
         k.y = getWalkableFloorHeight(k.x, k.z);
+      }
+    }
+
+    // 4. Physical collision between Player & Pets (zero walking through Zumi or Ken!)
+    if (!this.player.ridingKen && !this.player.sittingBenchId) {
+      for (const pet of [z, k]) {
+        const minPlayerPet = 1.25;
+        let pdx = this.player.x - pet.x;
+        let pdz = this.player.z - pet.z;
+        let pd = Math.hypot(pdx, pdz);
+        if (pd < minPlayerPet) {
+          if (pd < 0.001) { pdx = 1; pdz = 0; pd = 1; }
+          const push = minPlayerPet - pd;
+          const pnx = pdx / pd;
+          const pnz = pdz / pd;
+          let npx = this.player.x + pnx * push;
+          let npz = this.player.z + pnz * push;
+          [npx, npz] = this.resolveObstacles(npx, npz, 0.7);
+          [npx, npz] = clampToPlayBounds(npx, npz);
+          this.player.x = npx;
+          this.player.z = npz;
+          this.player.y = getWalkableFloorHeight(npx, npz);
+        }
       }
     }
   }
@@ -447,6 +472,17 @@ export class SimulationEngine {
 
       a.y = getWalkableFloorHeight(a.x, a.z);
       a.animMode = a.speed > 3.2 ? 'run' : 'walk';
+      return;
+    }
+
+    // If pet is asked to Stay, gently sit/wait and look at the player
+    if (a.staying) {
+      a.speed = 0;
+      a.path = [];
+      const faceYaw = Math.atan2(this.player.x - a.x, this.player.z - a.z);
+      a.yaw = lerpAngle(a.yaw, faceYaw, Math.min(1, dt * 4.5));
+      a.y = getWalkableFloorHeight(a.x, a.z);
+      a.animMode = a.happyTimer > 0 ? 'play' : 'idle';
       return;
     }
 
@@ -710,6 +746,64 @@ export class SimulationEngine {
     a.lastSpeech = id === 'zumi' ? 'Purrr~' : '…Nice.';
     a.speechTimer = 2.0;
     return id;
+  }
+
+  /** Give a sweet treat to the pet! */
+  interactTreat(targetId?: PetId): PetId {
+    const id = targetId ?? this.getNearestPet().id;
+    const a = this.agents[id];
+    a.behavior = 'greet';
+    a.path = [];
+    a.happyTimer = 2.4;
+    a.hopTimer = 1.0;
+    a.blinkSignal += 1;
+    a.animMode = 'eat';
+    a.timer = 3.5;
+    a.lastSpeech = id === 'zumi' ? 'Yum yum!!' : '…Good treat.';
+    a.speechTimer = 2.4;
+    return id;
+  }
+
+  /** Warm cuddle moment with the pet. */
+  interactCuddle(targetId?: PetId): PetId {
+    const id = targetId ?? this.getNearestPet().id;
+    const a = this.agents[id];
+    a.behavior = 'greet';
+    a.path = [];
+    a.happyTimer = 2.8;
+    a.hopTimer = 0.7;
+    a.blinkSignal += 2;
+    a.timer = 4.0;
+    a.lastSpeech = id === 'zumi' ? 'Safe with you~' : '…Always here.';
+    a.speechTimer = 2.8;
+    return id;
+  }
+
+  /** Playful happy spin jump! */
+  interactPlaySpin(targetId?: PetId): PetId {
+    const id = targetId ?? this.getNearestPet().id;
+    const a = this.agents[id];
+    a.behavior = 'greet';
+    a.path = [];
+    a.happyTimer = 2.2;
+    a.hopTimer = 1.25;
+    a.yaw += Math.PI * 1.5;
+    a.timer = 3.0;
+    a.lastSpeech = id === 'zumi' ? 'Wheee!!' : 'Watch this.';
+    a.speechTimer = 2.2;
+    return id;
+  }
+
+  /** Toggle whether the pet waits in place or roams freely. */
+  toggleStay(targetId?: PetId): { id: PetId; staying: boolean } {
+    const id = targetId ?? this.getNearestPet().id;
+    const a = this.agents[id];
+    a.staying = !a.staying;
+    a.path = [];
+    a.behavior = 'idle';
+    a.lastSpeech = a.staying ? (id === 'zumi' ? 'Waiting!' : '…Staying.') : (id === 'zumi' ? 'Coming!' : 'Right behind.');
+    a.speechTimer = 2.0;
+    return { id, staying: a.staying };
   }
 
   /** Contextual interaction: Call / Beckon nearest (or specified) character reliably. */
