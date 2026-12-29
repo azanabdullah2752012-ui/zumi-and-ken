@@ -203,8 +203,8 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
 
   return (
     <group name="ValleyRichness">
-      {/* Lush Low Grass Carpet & 240 Pastel Wildflower Clusters */}
-      <instancedMesh ref={grassRef} args={[undefined, undefined, grassItems.length]}>
+      {/* 360 Pastel Wildflower Clusters (spiky cones replaced by StylizedGrassField GLSL blades!) */}
+      <instancedMesh ref={grassRef} args={[undefined, undefined, grassItems.length]} visible={false}>
         <coneGeometry args={[0.048, 0.28, 3]} />
         <meshStandardMaterial color="#66AE54" roughness={0.92} />
       </instancedMesh>

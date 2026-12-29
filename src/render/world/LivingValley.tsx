@@ -10,6 +10,8 @@ import { CocoaMagic } from './CocoaMagic';
 import { EnchantedLandmarks } from './EnchantedLandmarks';
 import { GrandOuterZones } from './GrandOuterZones';
 import { ValleyLifeLayer } from './ValleyLifeLayer';
+import { SkyDomeShader } from './SkyDomeShader';
+import { StylizedGrassField } from './StylizedGrassField';
 import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
@@ -495,6 +497,7 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
     <group name="LivingValleyR3">
       <color ref={bgRef} attach="background" args={['#C2E6FF']} />
       <fog ref={fogRef} attach="fog" args={['#D6EEFF', 56, 230]} />
+      <SkyDomeShader sim={sim} />
 
       <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#7FC464', 1.1]} />
       <directionalLight
@@ -564,13 +567,14 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         ))}
       </group>
 
-      {/* Drifting Clouds */}
+      {/* Drifting Sunlit Multi-Puff Storybook Clouds */}
       <group ref={cloudsRef}>
         {cloudSpecs.map(([x, y, z, s], i) => (
           <group key={i} position={[x, y, z]} scale={s}>
-            <mesh><dodecahedronGeometry args={[1.6, 1]} /><meshStandardMaterial color="#FFFFFF" roughness={0.95} /></mesh>
-            <mesh position={[-1.4, -0.3, 0]} scale={[0.8, 0.72, 0.85]}><dodecahedronGeometry args={[1.35, 1]} /><meshStandardMaterial color="#F8FBFF" /></mesh>
-            <mesh position={[1.45, -0.25, 0]} scale={[0.84, 0.72, 0.85]}><dodecahedronGeometry args={[1.3, 1]} /><meshStandardMaterial color="#F8FBFF" /></mesh>
+            <mesh><sphereGeometry args={[1.6, 14, 10]} /><meshStandardMaterial color="#FFFFFF" roughness={0.94} /></mesh>
+            <mesh position={[-1.35, -0.26, 0.1]} scale={[0.82, 0.68, 0.85]}><sphereGeometry args={[1.38, 12, 10]} /><meshStandardMaterial color="#F2F7FF" roughness={0.95} /></mesh>
+            <mesh position={[1.4, -0.22, -0.1]} scale={[0.85, 0.7, 0.84]}><sphereGeometry args={[1.34, 12, 10]} /><meshStandardMaterial color="#FFFDF8" roughness={0.95} /></mesh>
+            <mesh position={[0.15, 0.58, 0]} scale={[0.76, 0.6, 0.72]}><sphereGeometry args={[1.15, 12, 10]} /><meshStandardMaterial color="#FFFFFF" roughness={0.92} /></mesh>
           </group>
         ))}
       </group>
@@ -597,15 +601,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         />
       </instancedMesh>
 
-      {/* Crossed Multi-Blade Instanced Grass Tufts & Wildflowers */}
-      <instancedMesh ref={grassARef} args={[undefined, undefined, grassData.length]}>
-        <coneGeometry args={[0.04, 0.34, 4]} />
-        <meshStandardMaterial color="#68B250" roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={grassBRef} args={[undefined, undefined, grassData.length]}>
-        <coneGeometry args={[0.036, 0.3, 4]} />
-        <meshStandardMaterial color="#7BC460" roughness={0.9} />
-      </instancedMesh>
+      {/* Wind-Swaying Curved GLSL Grass Blades with Root-to-Tip Ambient Occlusion */}
+      <StylizedGrassField sim={sim} count={1800} />
       <instancedMesh ref={flowerRef} args={[undefined, undefined, flowerData.length]}>
         <dodecahedronGeometry args={[0.12, 1]} />
         <meshStandardMaterial roughness={0.72} />

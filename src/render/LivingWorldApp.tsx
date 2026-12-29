@@ -44,6 +44,7 @@ import { PlayerCompanion } from './player/PlayerCompanion';
 import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
 import { SceneEnvironmentRig } from './world/SceneEnvironmentRig';
+import { SelectiveBloomRig } from './world/SelectiveBloomRig';
 import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import { PetBondFX } from './world/PetBondFX';
@@ -67,6 +68,7 @@ interface WorldSceneProps {
   cameraMode: CameraMode;
   perspective: CameraPerspective;
   cameraLocked: boolean;
+  bloomOn: boolean;
   cameraYawRef: React.MutableRefObject<number>;
   focusTarget: FocusTarget | null;
   callRipples: CallRippleState[];
@@ -133,6 +135,7 @@ function LivingWorldScene({
   cameraMode,
   perspective,
   cameraLocked,
+  bloomOn,
   cameraYawRef,
   focusTarget,
   callRipples,
@@ -243,6 +246,7 @@ function LivingWorldScene({
   return (
     <>
       <SceneEnvironmentRig sim={sim} />
+      <SelectiveBloomRig enabled={bloomOn} />
       <LivingValley sim={sim} perspective={perspective} onChocolateCollect={onChocolateCollect} />
       <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
@@ -296,6 +300,7 @@ export function LivingWorldApp() {
   const [cameraMode, setCameraMode] = useState<CameraMode>('follow');
   const [perspective, setPerspective] = useState<CameraPerspective>('third');
   const [cameraLocked, setCameraLocked] = useState(false);
+  const [bloomOn, setBloomOn] = useState(true);
 
   const cyclePerspective = useCallback(() => {
     setPerspective((prev) => (prev === 'third' ? 'second' : prev === 'second' ? 'first' : 'third'));
@@ -766,6 +771,7 @@ export function LivingWorldApp() {
             cameraMode={cameraMode}
             perspective={perspective}
             cameraLocked={cameraLocked}
+            bloomOn={bloomOn}
             cameraYawRef={cameraYawRef}
             focusTarget={focusTarget}
             callRipples={callRipples}
@@ -947,6 +953,14 @@ export function LivingWorldApp() {
         </button>
         <button type="button" className="lw-btn" onClick={() => setPhotoMode(true)} title="Photo / Postcard Mode (P)">
           <Image size={14} />
+        </button>
+        <button
+          type="button"
+          className={`lw-btn ${bloomOn ? 'is-active' : ''}`}
+          onClick={() => setBloomOn((v) => !v)}
+          title={bloomOn ? 'Disable Soft Bloom (Eco Graphics)' : 'Enable Soft Bloom (High Graphics)'}
+        >
+          <Sparkles size={14} /><span>{bloomOn ? 'Glow' : 'Eco'}</span>
         </button>
         {cameraMode === 'follow' && (
           <>

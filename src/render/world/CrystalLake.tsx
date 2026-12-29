@@ -41,36 +41,43 @@ const WATER_FRAG = /* glsl */ `
   uniform vec3 uShallowColor;
   uniform vec3 uFoamColor;
   uniform vec3 uSunColor;
+  uniform vec3 uSkyReflect;
   uniform float uSunGlint;
 
   void main() {
     vec2 centered = (vUv - 0.5) * 2.0;
     float r = length(centered);
 
-    // Subtle organic wave caustics pattern
+    // Subtle animated surface wave perturbation for Fresnel & caustics
     float w1 = sin(vWorldPos.x * 1.9 + uTime * 1.35 + sin(vWorldPos.z * 1.2 + uTime * 0.7));
     float w2 = cos(vWorldPos.z * 2.1 - uTime * 1.15 + cos(vWorldPos.x * 1.5 - uTime * 0.6));
-    float caustic = pow(max(0.0, (w1 * w2) * 0.5 + 0.5), 3.0);
+    float caustic = pow(max(0.0, (w1 * w2) * 0.5 + 0.5), 2.8);
 
     // Depth gradient: rich deep teal center -> bright crystal shallow aqua near bank
     float depthT = smoothstep(0.92, 0.22, r);
     vec3 col = mix(uShallowColor, uDeepColor, depthT);
-    col += uShallowColor * caustic * 0.16 * depthT;
+    col += uShallowColor * caustic * 0.18 * depthT;
+
+    // Physical Fresnel sky reflection (reflects zenith/horizon strongly at grazing angles)
+    vec3 viewDir = normalize(cameraPosition - vWorldPos);
+    vec3 n = normalize(vec3(w1 * 0.055, 1.0, w2 * 0.055));
+    float fresnel = pow(1.0 - max(0.0, dot(viewDir, n)), 3.2);
+    col = mix(col, uSkyReflect, clamp(fresnel * 0.72, 0.06, 0.62));
 
     // Gentle animated shoreline foam rings hugging the carved rim
     float foamWave = sin(r * 26.0 - uTime * 2.1 + w1 * 0.9) * 0.5 + 0.5;
     float outerFoam = smoothstep(0.79, 0.93, r) * smoothstep(1.02, 0.95, r);
     float innerRipple = smoothstep(0.70, 0.77, r) * smoothstep(0.84, 0.77, r) * foamWave * 0.45;
     float foam = clamp(outerFoam * (0.55 + foamWave * 0.45) + innerRipple, 0.0, 1.0);
-    col = mix(col, uFoamColor, foam * 0.62);
+    col = mix(col, uFoamColor, foam * 0.58);
 
     // Soft organic ripple sheen (zero regular polka-dot grid!)
     float g1 = sin(vWorldPos.x * 1.35 + vWorldPos.z * 0.9 + uTime * 1.1);
     float g2 = sin(vWorldPos.x * 0.7 - vWorldPos.z * 1.6 - uTime * 0.85);
     float shimmer = pow(max(0.0, (g1 + g2) * 0.5), 4.0) * smoothstep(0.95, 0.25, r);
-    col += uSunColor * shimmer * uSunGlint * 0.16;
+    col += uSunColor * shimmer * uSunGlint * 0.22;
 
-    float alpha = mix(0.82, 0.94, depthT);
+    float alpha = mix(0.76, 0.94, depthT);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -123,6 +130,7 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
           uShallowColor: { value: new THREE.Color('#5FD3E8') },
           uFoamColor: { value: new THREE.Color('#F2FCFF') },
           uSunColor: { value: new THREE.Color('#FFF4D0') },
+          uSkyReflect: { value: new THREE.Color('#BFE4FF') },
           uSunGlint: { value: 1.0 },
         },
       }),
@@ -201,6 +209,7 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
     waterMat.uniforms.uDeepColor.value.set(isNight ? '#102A58' : isGolden ? '#2B5B7D' : '#1B7FA8');
     waterMat.uniforms.uShallowColor.value.set(isNight ? '#285A8C' : isGolden ? '#6BAAB8' : '#5FD3E8');
     waterMat.uniforms.uFoamColor.value.set(isNight ? '#90B8DC' : isGolden ? '#FFE6CE' : '#F2FCFF');
+    waterMat.uniforms.uSkyReflect.value.set(isNight ? '#283D78' : isGolden ? '#FFCF9E' : '#BFE6FF');
     waterMat.uniforms.uSunColor.value.setRGB(L.sunColor.r, L.sunColor.g, L.sunColor.b, THREE.SRGBColorSpace);
     waterMat.uniforms.uSunGlint.value = isNight ? 0.55 : 1.0;
 

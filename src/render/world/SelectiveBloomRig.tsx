@@ -1,0 +1,57 @@
+import { useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+interface SelectiveBloomRigProps {
+  enabled: boolean;
+}
+
+/**
+ * Lightweight built-in Three.js post-processing pipeline (`EffectComposer` + `UnrealBloomPass` + `OutputPass`).
+ * Zero extra npm packages! Uses a high threshold (0.90) so ONLY emissive accents (lanterns, fairy bulbs,
+ * Starlight Ridge crystal, Crystal Arch, Moonlight Falls, fireflies, stars) bloom warmly while keeping
+ * Zumi, Ken, and daytime grass razor-crisp and unwashed.
+ */
+export function SelectiveBloomRig({ enabled }: SelectiveBloomRigProps) {
+  const { gl, scene, camera, size } = useThree();
+
+  const composer = useMemo(() => {
+    const ec = new EffectComposer(gl);
+    ec.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    ec.setSize(size.width, size.height);
+    ec.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(
+      new THREE.Vector2(size.width, size.height),
+      0.26, // soft gentle strength
+      0.44, // silky radius
+      0.90  // strict high threshold: only emissive glow blooms!
+    );
+    ec.addPass(bloom);
+    ec.addPass(new OutputPass());
+    return ec;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, scene, camera]);
+
+  useEffect(() => {
+    composer.setSize(size.width, size.height);
+  }, [composer, size.width, size.height]);
+
+  useEffect(() => {
+    return () => {
+      composer.dispose();
+    };
+  }, [composer]);
+
+  // Run composer instead of default render when enabled (priority 1)
+  useFrame(() => {
+    if (enabled) {
+      composer.render();
+    }
+  }, enabled ? 1 : 0);
+
+  return null;
+}
