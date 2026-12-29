@@ -63,9 +63,11 @@ const WATER_FRAG = /* glsl */ `
     float foam = clamp(outerFoam * (0.55 + foamWave * 0.45) + innerRipple, 0.0, 1.0);
     col = mix(col, uFoamColor, foam * 0.62);
 
-    // Subtle shimmering sun/moon sparkle across open water
-    float glint = pow(max(0.0, sin(vWorldPos.x * 3.8 + uTime * 1.8) * cos(vWorldPos.z * 4.2 - uTime * 1.4)), 14.0);
-    col += uSunColor * glint * uSunGlint * 0.35;
+    // Soft organic ripple sheen (zero regular polka-dot grid!)
+    float g1 = sin(vWorldPos.x * 1.35 + vWorldPos.z * 0.9 + uTime * 1.1);
+    float g2 = sin(vWorldPos.x * 0.7 - vWorldPos.z * 1.6 - uTime * 0.85);
+    float shimmer = pow(max(0.0, (g1 + g2) * 0.5), 4.0) * smoothstep(0.95, 0.25, r);
+    col += uSunColor * shimmer * uSunGlint * 0.16;
 
     float alpha = mix(0.82, 0.94, depthT);
     gl_FragColor = vec4(col, alpha);
@@ -302,16 +304,25 @@ export function CrystalLake({ sim }: CrystalLakeProps) {
           const archY = Math.cos((bx / 1.8) * Math.PI * 0.45) * 0.44;
           return (
             <mesh key={i} position={[bx, archY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[0.52, 0.12, 1.9]} />
+              <boxGeometry args={[0.56, 0.13, 1.9]} />
               <meshStandardMaterial color="#B58152" roughness={0.88} />
             </mesh>
           );
         })}
+        {/* Arched handrails + grounded vertical corner posts on all 4 ends */}
         {[-0.85, 0.85].map((rz, i) => (
-          <mesh key={i} position={[0, -0.52, rz]} rotation={[0, 0, Math.PI * 0.175]} castShadow>
-            <torusGeometry args={[1.72, 0.06, 8, 24, Math.PI * 0.65]} />
-            <meshStandardMaterial color="#8A5C3C" roughness={0.9} />
-          </mesh>
+          <group key={i}>
+            <mesh position={[0, -0.5, rz]} rotation={[0, 0, Math.PI * 0.14]} castShadow>
+              <torusGeometry args={[1.76, 0.06, 8, 28, Math.PI * 0.72]} />
+              <meshStandardMaterial color="#8A5C3C" roughness={0.9} />
+            </mesh>
+            {[-1.55, 1.55].map((px, j) => (
+              <mesh key={j} position={[px, 0.22, rz]} castShadow>
+                <cylinderGeometry args={[0.06, 0.075, 0.9, 6]} />
+                <meshStandardMaterial color="#734E34" roughness={0.92} />
+              </mesh>
+            ))}
+          </group>
         ))}
       </group>
 

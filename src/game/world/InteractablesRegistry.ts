@@ -87,7 +87,7 @@ export const STAR_SHARDS: readonly StarShardDef[] = [
   { id: 2,  x: -16.2, z: -13.2, yOffset: 0.75, hint: 'By Cozy Home hearth' },
   { id: 3,  x: 15.8,  z: -14.8, yOffset: 0.75, hint: 'Inside Woodland Cottage' },
   { id: 4,  x: 15.2,  z: -11.4, yOffset: 0.9,  hint: 'Above fallen Woodland log' },
-  { id: 5,  x: 9.4,   z: 5.2,   yOffset: 1.05, hint: 'On the Pond arch bridge' },
+  { id: 5,  x: 7.4,   z: 5.2,   yOffset: 1.25, hint: 'On the Lake arch bridge' },
   { id: 6,  x: 17.4,  z: 12.2,  yOffset: 0.85, hint: 'East Pond boulder shore' },
   { id: 7,  x: -11.2, z: 14.0,  yOffset: 0.8,  hint: 'Under Garden Shelter' },
   { id: 8,  x: -13.1, z: 10.0,  yOffset: 0.95, hint: 'Above Lavender Garden bed' },
