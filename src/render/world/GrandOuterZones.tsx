@@ -151,7 +151,7 @@ export function GrandOuterZones({ sim }: GrandOuterZonesProps) {
             ))}
           </group>
         </group>
-        {/* Cloudberry Shrubs flanking hill base */}
+        {/* Cloudberry Shrubs + Cozy Picnic Blanket Overlook */}
         {[[-3.4, 2.2], [3.6, 1.8], [-2.8, -3.2], [3.2, -2.8]].map(([bx, bz], i) => (
           <group key={i} position={[bx, 0.25, bz]}>
             <mesh castShadow>
@@ -164,6 +164,20 @@ export function GrandOuterZones({ sim }: GrandOuterZonesProps) {
             </mesh>
           </group>
         ))}
+        <group position={[0.4, 0.08, 6.2]}>
+          <mesh rotation={[-Math.PI * 0.5, 0, 0.22]} receiveShadow>
+            <planeGeometry args={[3.4, 2.4]} />
+            <meshStandardMaterial color="#FBF0E6" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 0.01, 0]} rotation={[-Math.PI * 0.5, 0, 0.22]} receiveShadow>
+            <planeGeometry args={[2.9, 1.9]} />
+            <meshStandardMaterial color="#EBBED8" roughness={0.94} />
+          </mesh>
+          <mesh position={[0.85, 0.16, -0.4]} castShadow>
+            <boxGeometry args={[0.56, 0.3, 0.38]} />
+            <meshStandardMaterial map={cedar.map} roughness={0.86} />
+          </mesh>
+        </group>
       </group>
 
       {/* ══════════════════════════════════════════════════════════════════
@@ -213,12 +227,44 @@ export function GrandOuterZones({ sim }: GrandOuterZonesProps) {
           <ringGeometry args={[1.1, 2.4, 28]} />
           <meshBasicMaterial color="#EAF8FF" transparent opacity={0.32} depthWrite={false} />
         </mesh>
+        {/* Wooden Viewing Deck with Lantern Posts overlooking Moonlight Falls */}
+        <group position={[0, 0.16, 5.95]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[4.4, 0.22, 2.1]} />
+            <meshPhysicalMaterial map={cedar.map} bumpMap={cedar.bumpMap} bumpScale={0.03} roughness={0.72} clearcoat={0.22} clearcoatRoughness={0.34} />
+          </mesh>
+          {[-1.95, 1.95].map((lx, i) => (
+            <group key={`vd-${i}`} position={[lx, 0.85, -0.8]}>
+              <mesh castShadow>
+                <cylinderGeometry args={[0.07, 0.08, 1.7, 8]} />
+                <meshStandardMaterial map={walnut.map} roughness={0.86} />
+              </mesh>
+              <mesh position={[0, 0.92, 0]}>
+                <sphereGeometry args={[0.18, 10, 8]} />
+                <meshStandardMaterial color="#E8F6FF" emissive="#9EC8FF" emissiveIntensity={0.85} />
+              </mesh>
+            </group>
+          ))}
+        </group>
       </group>
 
       {/* ══════════════════════════════════════════════════════════════════
           3. BLOSSOM GROVE — Sakura Boardwalk & Paper Lanterns (10, 62)
           ══════════════════════════════════════════════════════════════════ */}
       <group>
+        {/* Curved Stone Entrance Arch greeting visitors into Blossom Grove */}
+        <group position={[10, blossomY, 55.0]}>
+          <mesh position={[0, 2.35, 0]} castShadow>
+            <torusGeometry args={[2.35, 0.28, 10, 28, Math.PI]} />
+            <meshStandardMaterial color="#CEC6C8" map={stone.map} bumpMap={stone.bumpMap} bumpScale={0.04} roughness={0.82} />
+          </mesh>
+          {[-2.35, 2.35].map((px, i) => (
+            <mesh key={`ga-${i}`} position={[px, 1.15, 0]} castShadow>
+              <cylinderGeometry args={[0.3, 0.36, 2.35, 8]} />
+              <meshStandardMaterial color="#C8BFC2" map={stone.map} roughness={0.84} />
+            </mesh>
+          ))}
+        </group>
         {/* Raised Cedar Boardwalk leading through Blossom Grove */}
         {[0, 1, 2, 3, 4, 5].map((i) => {
           const bx = 10 + Math.sin(i * 0.45) * 0.65;

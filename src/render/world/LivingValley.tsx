@@ -12,6 +12,7 @@ import { GrandOuterZones } from './GrandOuterZones';
 import { ValleyLifeLayer } from './ValleyLifeLayer';
 import { SkyDomeShader } from './SkyDomeShader';
 import { StylizedGrassField } from './StylizedGrassField';
+import { GroundContactShadows } from './GroundContactShadows';
 import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
@@ -643,6 +644,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <GrandOuterZones sim={sim} />
       {/* Dense Instanced Mid-Ground Groves, Shrubs, Boulders, Butterflies, Birds, Motes & Trail Lanterns */}
       <ValleyLifeLayer sim={sim} />
+      {/* Soft radial contact AO shadows grounding structures, benches, landmarks & key trees */}
+      <GroundContactShadows />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
       <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>

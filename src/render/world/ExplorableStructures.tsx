@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SimulationEngine } from '../../game/core/SimulationEngine';
 import type { CameraPerspective } from '../camera/HybridCamera';
 import { getTerrainHeight } from '../../game/world/TerrainHeightfield';
 import { STRUCTURES, type StructureDef } from '../../game/world/StructureRegistry';
+import { getCedarPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 
 interface ExplorableStructuresProps {
   sim: SimulationEngine;
@@ -32,6 +33,12 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
   const homeLightRef = useRef<THREE.PointLight>(null);
   const cottageLightRef = useRef<THREE.PointLight>(null);
   const lookoutLightRef = useRef<THREE.PointLight>(null);
+  const smokeHomeRef = useRef<THREE.Group>(null);
+  const smokeCottageRef = useRef<THREE.Group>(null);
+
+  const walnut = useMemo(() => getWalnutPBR(), []);
+  const cedar = useMemo(() => getCedarPBR(), []);
+  const stone = useMemo(() => getStonePBR(), []);
   const hearthGlowRef = useRef<THREE.MeshStandardMaterial>(null);
   const mushroomCapRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -79,6 +86,20 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
     if (lookoutLightRef.current) lookoutLightRef.current.intensity = 0.4 + L.lanternIntensity * 0.8;
     if (hearthGlowRef.current) hearthGlowRef.current.emissiveIntensity = sim.hearthLit ? 0.95 + Math.sin(sim.elapsedSec * 4.2) * 0.2 : 0.04;
     if (mushroomCapRef.current) mushroomCapRef.current.emissiveIntensity = sim.mushroomLampOn ? 0.8 : 0.04;
+
+    // Gentle rising storybook chimney smoke puffs
+    const t = sim.elapsedSec;
+    [smokeHomeRef.current, smokeCottageRef.current].forEach((grp, idx) => {
+      if (!grp) return;
+      grp.children.forEach((child, i) => {
+        const phase = (t * 0.32 + i * 0.25 + idx * 0.4) % 1;
+        child.position.y = phase * 3.1;
+        child.position.x = Math.sin(t * 0.8 + i * 1.4) * (0.12 + phase * 0.42);
+        child.scale.setScalar(0.28 + phase * 0.65);
+        const m = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        m.opacity = (1 - phase) * 0.45;
+      });
+    });
   });
 
   const renderWallMeshes = (s: StructureDef, floorY: number, color: string, height = s.wallHeight) =>
@@ -138,11 +159,64 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
 
         {/* Exterior side window accents */}
         {[-3.72, 3.72].map((wx, i) => (
-          <mesh key={i} position={[wx, 1.65, 0]}>
-            <boxGeometry args={[0.08, 1.05, 1.35]} />
-            <meshStandardMaterial color="#FFF0C4" emissive="#FFB84D" emissiveIntensity={0.4} />
+          <group key={i} position={[wx, 1.65, 0]}>
+            {/* Glowing multi-pane window glass */}
+            <mesh>
+              <boxGeometry args={[0.08, 1.05, 1.35]} />
+              <meshStandardMaterial color="#FFF0C4" emissive="#FFB84D" emissiveIntensity={0.45} />
+            </mesh>
+            {/* Outer walnut window frame & shutters */}
+            <mesh position={[0, 0.56, 0]}>
+              <boxGeometry args={[0.14, 0.09, 1.5]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.82} />
+            </mesh>
+            <mesh position={[0, -0.56, 0]}>
+              <boxGeometry args={[0.18, 0.11, 1.55]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.82} />
+            </mesh>
+            <mesh position={[0, 0, 0]}>
+              <boxGeometry args={[0.11, 1.08, 0.06]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.84} />
+            </mesh>
+            <mesh position={[0, 0, 0]}>
+              <boxGeometry args={[0.11, 0.06, 1.38]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.84} />
+            </mesh>
+            {/* Cute flower box beneath window */}
+            <mesh position={[wx > 0 ? 0.16 : -0.16, -0.68, 0]}>
+              <boxGeometry args={[0.26, 0.18, 1.36]} />
+              <meshStandardMaterial map={cedar.map} roughness={0.84} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Exposed Walnut Corner Timber Beams framing Cozy Home */}
+        {[[-3.68, -2.95], [3.68, -2.95], [-3.68, 2.95], [3.68, 2.95]].map(([cx, cz], i) => (
+          <mesh key={`beam-h-${i}`} position={[cx, 1.55, cz]} castShadow>
+            <boxGeometry args={[0.22, 3.15, 0.22]} />
+            <meshStandardMaterial map={walnut.map} bumpMap={walnut.bumpMap} bumpScale={0.03} roughness={0.82} />
           </mesh>
         ))}
+
+        {/* Stone Chimney with Rising Smoke Puffs */}
+        <group position={[2.25, 4.45, -1.65]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.78, 1.85, 0.78]} />
+            <meshStandardMaterial color="#B5AEA2" map={stone.map} bumpMap={stone.bumpMap} bumpScale={0.04} roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.96, 0]}>
+            <boxGeometry args={[0.94, 0.18, 0.94]} />
+            <meshStandardMaterial color="#8A8276" map={stone.map} roughness={0.9} />
+          </mesh>
+          <group ref={smokeHomeRef} position={[0, 1.12, 0]}>
+            {[0, 1, 2, 3].map((i) => (
+              <mesh key={i}>
+                <sphereGeometry args={[0.38, 10, 8]} />
+                <meshStandardMaterial color="#F8F5F0" transparent opacity={0.35} roughness={1.0} depthWrite={false} />
+              </mesh>
+            ))}
+          </group>
+        </group>
 
         {/* Interior: Soft woven rug */}
         <mesh position={[0, 0.09, 0.2]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
@@ -271,6 +345,28 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
 
         <pointLight ref={cottageLightRef} position={[0.4, 2.5, -0.4]} color="#E6C8FF" distance={12} decay={2} intensity={0.62} />
 
+        {/* Exposed dark corner timbers & mossy stone chimney with smoke */}
+        {[[-2.95, -2.55], [2.95, -2.55], [-2.95, 2.55], [2.95, 2.55]].map(([cx, cz], i) => (
+          <mesh key={`beam-c-${i}`} position={[cx, 1.4, cz]} castShadow>
+            <boxGeometry args={[0.2, 2.85, 0.2]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.86} />
+          </mesh>
+        ))}
+        <group position={[-1.65, 3.95, -1.35]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.64, 1.55, 0.64]} />
+            <meshStandardMaterial color="#9E9A90" map={stone.map} bumpMap={stone.bumpMap} bumpScale={0.04} roughness={0.9} />
+          </mesh>
+          <group ref={smokeCottageRef} position={[0, 0.92, 0]}>
+            {[0, 1, 2, 3].map((i) => (
+              <mesh key={i}>
+                <sphereGeometry args={[0.32, 10, 8]} />
+                <meshStandardMaterial color="#F4F0FA" transparent opacity={0.32} roughness={1.0} depthWrite={false} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+
         {/* Fading Forest-Green Gable Cone Roof */}
         <mesh position={[0, 3.85, 0]} rotation={[0, Math.PI * 0.25, 0]} castShadow>
           <coneGeometry args={[4.95, 2.15, 4]} />
@@ -316,6 +412,20 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
           </group>
         ))}
 
+        {/* Decorative Timber Pergola Rafters + Cascading Wisteria Blossoms */}
+        {[-2.2, -1.1, 0, 1.1, 2.2].map((rx, i) => (
+          <mesh key={`raf-${i}`} position={[rx, 2.94, 0]} castShadow>
+            <boxGeometry args={[0.14, 0.14, shelter.depth + 0.72]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.84} />
+          </mesh>
+        ))}
+        {[-2.3, -1.2, 0, 1.2, 2.3].map((wx, i) => (
+          <mesh key={`wist-${i}`} position={[wx, 2.52 - (i % 2) * 0.18, -2.05]}>
+            <sphereGeometry args={[0.26, 8, 6]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#D4B0F6' : '#F2C4E4'} roughness={0.82} />
+          </mesh>
+        ))}
+
         {/* Fading Wisteria-Covered Pergola Roof */}
         <mesh position={[0, 2.78, 0]} castShadow>
           <boxGeometry args={[shelter.width + 0.5, 0.22, shelter.depth + 0.5]} />
@@ -342,23 +452,33 @@ export function ExplorableStructures({ sim, perspective = 'third' }: ExplorableS
           </mesh>
         ))}
 
-        {/* 4 Pavilion Corner Pillars */}
+        {/* 4 Pavilion Corner Pillars + Hanging Brushed Brass Lanterns */}
         {[[-3.0, -2.5], [3.0, -2.5], [-3.0, 2.5], [3.0, 2.5]].map(([px, pz], i) => (
-          <mesh key={i} position={[px, 1.65, pz]} castShadow>
-            <cylinderGeometry args={[0.16, 0.2, 3.1, 8]} />
-            <meshStandardMaterial color="#8A5C3C" roughness={0.9} />
-          </mesh>
+          <group key={i} position={[px, 0, pz]}>
+            <mesh position={[0, 1.65, 0]} castShadow>
+              <cylinderGeometry args={[0.16, 0.2, 3.1, 8]} />
+              <meshStandardMaterial map={walnut.map} roughness={0.84} />
+            </mesh>
+            <mesh position={[0, 2.75, 0]}>
+              <sphereGeometry args={[0.18, 10, 8]} />
+              <meshStandardMaterial color="#FFF4D2" emissive="#FFBE58" emissiveIntensity={0.6} />
+            </mesh>
+            <mesh position={[0, 2.96, 0]}>
+              <coneGeometry args={[0.2, 0.12, 6]} />
+              <meshPhysicalMaterial color="#DFB86C" metalness={0.93} roughness={0.24} />
+            </mesh>
+          </group>
         ))}
 
         {/* Interior: Brass Sky Telescope on Tripod */}
         <group position={[1.1, 0.22, -1.35]}>
           <mesh position={[0, 0.65, 0]} castShadow>
-            <cylinderGeometry args={[0.05, 0.07, 1.3, 6]} />
-            <meshStandardMaterial color="#6D4C34" roughness={0.85} />
+            <cylinderGeometry args={[0.05, 0.07, 1.3, 8]} />
+            <meshStandardMaterial map={walnut.map} roughness={0.82} />
           </mesh>
           <mesh position={[0, 1.38, 0.1]} rotation={[Math.PI * 0.36, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.11, 0.06, 0.95, 10]} />
-            <meshStandardMaterial color="#DFBA62" metalness={0.72} roughness={0.3} />
+            <cylinderGeometry args={[0.11, 0.06, 0.95, 12]} />
+            <meshPhysicalMaterial color="#DFB86C" metalness={0.94} roughness={0.22} />
           </mesh>
         </group>
 
