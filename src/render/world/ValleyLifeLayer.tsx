@@ -392,32 +392,32 @@ export function ValleyLifeLayer({ sim }: ValleyLifeLayerProps) {
 
   return (
     <group name="ValleyLifeLayer">
-      {/* 78 Mid-Ground Multi-Cluster Grove Trees (instanced for smooth 60fps) */}
-      <instancedMesh ref={trunkRef} args={[undefined, undefined, groves.length]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.19, 0.36, 2.4, 8]} />
+      {/* 78 Mid-Ground Multi-Cluster Grove Trees (instanced & shadow-optimized for smooth 60fps) */}
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, groves.length]} receiveShadow>
+        <cylinderGeometry args={[0.19, 0.36, 2.4, 7]} />
         <meshStandardMaterial color="#734E36" bumpMap={bark.bumpMap} bumpScale={0.04} roughnessMap={bark.roughnessMap} roughness={0.94} />
       </instancedMesh>
       <instancedMesh ref={canopyMainRef} args={[undefined, undefined, groves.length]} castShadow receiveShadow>
         <dodecahedronGeometry args={[1.62, 1]} />
         <meshStandardMaterial roughness={0.86} />
       </instancedMesh>
-      <instancedMesh ref={canopySideARef} args={[undefined, undefined, groves.length]} castShadow>
+      <instancedMesh ref={canopySideARef} args={[undefined, undefined, groves.length]}>
         <dodecahedronGeometry args={[1.38, 1]} />
         <meshStandardMaterial roughness={0.86} />
       </instancedMesh>
-      <instancedMesh ref={canopySideBRef} args={[undefined, undefined, groves.length]} castShadow>
+      <instancedMesh ref={canopySideBRef} args={[undefined, undefined, groves.length]}>
         <dodecahedronGeometry args={[1.35, 1]} />
         <meshStandardMaterial roughness={0.86} />
       </instancedMesh>
 
       {/* 96 Layered Shrub & Bush Clusters */}
-      <instancedMesh ref={bushRef} args={[undefined, undefined, bushes.length]} castShadow receiveShadow>
+      <instancedMesh ref={bushRef} args={[undefined, undefined, bushes.length]} receiveShadow>
         <dodecahedronGeometry args={[0.72, 1]} />
         <meshStandardMaterial roughness={0.88} />
       </instancedMesh>
 
       {/* 64 PBR Stone Boulders */}
-      <instancedMesh ref={boulderRef} args={[undefined, undefined, boulders.length]} castShadow receiveShadow>
+      <instancedMesh ref={boulderRef} args={[undefined, undefined, boulders.length]} receiveShadow>
         <dodecahedronGeometry args={[1.0, 1]} />
         <meshStandardMaterial color="#A9A398" map={stone.map} bumpMap={stone.bumpMap} bumpScale={0.04} roughness={0.9} />
       </instancedMesh>

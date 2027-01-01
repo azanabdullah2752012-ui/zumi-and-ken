@@ -500,22 +500,22 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <fog ref={fogRef} attach="fog" args={['#D6EEFF', 56, 230]} />
       <SkyDomeShader sim={sim} />
 
-      <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#7FC464', 1.1]} />
+      <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#84CC68', 1.25]} />
       <directionalLight
         ref={sunRef}
         position={[14, 22, 12]}
-        intensity={2.1}
-        color="#FFF9EB"
+        intensity={2.25}
+        color="#FFF6E2"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={typeof window !== 'undefined' && window.innerWidth <= 768 ? 1024 : 1536}
+        shadow-mapSize-height={typeof window !== 'undefined' && window.innerWidth <= 768 ? 1024 : 1536}
         shadow-camera-near={2}
-        shadow-camera-far={95}
-        shadow-camera-left={-36}
-        shadow-camera-right={36}
-        shadow-camera-top={36}
-        shadow-camera-bottom={-36}
-        shadow-bias={-0.00025}
+        shadow-camera-far={90}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={34}
+        shadow-camera-bottom={-34}
+        shadow-bias={-0.0003}
         shadow-normalBias={0.03}
       />
       <directionalLight ref={moonRef} position={[-14, 18, -14]} intensity={0} color="#A8B8FF" />
@@ -603,7 +603,10 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       </instancedMesh>
 
       {/* Wind-Swaying Curved GLSL Grass Blades with Root-to-Tip Ambient Occlusion */}
-      <StylizedGrassField sim={sim} count={1800} />
+      <StylizedGrassField
+        sim={sim}
+        count={typeof window !== 'undefined' && window.innerWidth <= 768 ? 720 : 1350}
+      />
       <instancedMesh ref={flowerRef} args={[undefined, undefined, flowerData.length]}>
         <dodecahedronGeometry args={[0.12, 1]} />
         <meshStandardMaterial roughness={0.72} />

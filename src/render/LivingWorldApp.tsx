@@ -45,6 +45,9 @@ import type { PlayerAnimState } from './player/playerTypes';
 import { LivingValley } from './world/LivingValley';
 import { SceneEnvironmentRig } from './world/SceneEnvironmentRig';
 import { SelectiveBloomRig } from './world/SelectiveBloomRig';
+import { SkyLanternRelease } from './world/SkyLanternRelease';
+import { DASH_GATES, StarlightDashGame } from './world/StarlightDashGame';
+import { FishingMiniGame, type CaughtFish } from './FishingMiniGame';
 import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import { PetBondFX } from './world/PetBondFX';
@@ -69,6 +72,10 @@ interface WorldSceneProps {
   perspective: CameraPerspective;
   cameraLocked: boolean;
   bloomOn: boolean;
+  dashActive: boolean;
+  dashIndex: number;
+  lanternReleaseId: number;
+  onPassGate: (nextIdx: number, finished: boolean) => void;
   cameraYawRef: React.MutableRefObject<number>;
   focusTarget: FocusTarget | null;
   callRipples: CallRippleState[];
@@ -136,6 +143,10 @@ function LivingWorldScene({
   perspective,
   cameraLocked,
   bloomOn,
+  dashActive,
+  dashIndex,
+  lanternReleaseId,
+  onPassGate,
   cameraYawRef,
   focusTarget,
   callRipples,
@@ -251,6 +262,8 @@ function LivingWorldScene({
       <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
       <PetBondFX sim={sim} />
+      <StarlightDashGame sim={sim} active={dashActive} currentIndex={dashIndex} onPassGate={onPassGate} />
+      <SkyLanternRelease releaseId={lanternReleaseId} originX={sim.player.x} originZ={sim.player.z} />
       <PlayerCompanion sim={sim} actionStateRef={playerActionRef} hidden={cameraMode === 'follow' && perspective === 'first'} />
       <ZumiAdapter agentRef={zumiRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('zumi'); }} />
       <KenAdapter agentRef={kenRef} ridingRef={ridingRef} onPet={() => { playerActionRef.current = { state: 'pet', timer: 0.9 }; sim.interactPet('ken'); }} />
@@ -300,7 +313,19 @@ export function LivingWorldApp() {
   const [cameraMode, setCameraMode] = useState<CameraMode>('follow');
   const [perspective, setPerspective] = useState<CameraPerspective>('third');
   const [cameraLocked, setCameraLocked] = useState(false);
-  const [bloomOn, setBloomOn] = useState(true);
+  const isMobileDevice = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches),
+    []
+  );
+  // Default bloom OFF on mobile/touch for silky FPS (still toggleable anytime!)
+  const [bloomOn, setBloomOn] = useState(() => !isMobileDevice);
+  const [dashActive, setDashActive] = useState(false);
+  const [dashIndex, setDashIndex] = useState(0);
+  const [dashStartAt, setDashStartAt] = useState(0);
+  const [lanternReleaseId, setLanternReleaseId] = useState(0);
+  const [fishingOpen, setFishingOpen] = useState(false);
 
   const cyclePerspective = useCallback(() => {
     setPerspective((prev) => (prev === 'third' ? 'second' : prev === 'second' ? 'first' : 'third'));
@@ -456,9 +481,7 @@ export function LivingWorldApp() {
         showToast('Toasted a golden marshmallow by the campfire! (+Cozy warmth)');
       } else if (item.kind === 'pier_fish') {
         playerActionRef.current = { state: 'fish', timer: 3.2 };
-        const catches = ['Sleepy Golden Koi', 'Shimmering River Pearl', 'Lavender Shell', 'Starlight Pebble', 'Tiny Origami Boat'];
-        const pick = catches[Math.floor(Math.random() * catches.length)];
-        showToast(`Cast your line… Caught: ${pick}!`);
+        setFishingOpen(true);
       } else if (item.kind === 'picnic') {
         playerActionRef.current = { state: 'picnic', timer: 3.0 };
         sim.interactCallBoth();
@@ -727,6 +750,54 @@ export function LivingWorldApp() {
     };
   }, [callBoth, callNearest, cyclePerspective, handleContextInteract, handleToggleGroupFollow, handleToggleRide, handleTossBall, input, mapOpen, sim, telescopeOn]);
 
+  const handleToggleDash = useCallback(() => {
+    if (dashActive) {
+      setDashActive(false);
+      showToast('Starlight Dash paused.');
+    } else {
+      setDashIndex(0);
+      setDashStartAt(Date.now());
+      setDashActive(true);
+      ambience.playSfx('wish');
+      showToast('Starlight Dash! Sprint or fly on Ken through all 12 golden rings!');
+    }
+  }, [ambience, dashActive, showToast]);
+
+  const handlePassGate = useCallback(
+    (nextIdx: number, finished: boolean) => {
+      setDashIndex(nextIdx);
+      ambience.playSfx(finished ? 'wish' : 'shard');
+      if (finished) {
+        const secs = ((Date.now() - dashStartAt) / 1000).toFixed(1);
+        sim.bondPoints += 10;
+        sim.heartBurst.zumi = 3.2;
+        sim.heartBurst.ken = 3.2;
+        saveWorld(sim);
+        setDashActive(false);
+        setLanternReleaseId(Date.now());
+        showToast(`Finished Starlight Dash in ${secs}s! (+10 ♥ Bond & Sky Lanterns!)`);
+      }
+    },
+    [ambience, dashStartAt, showToast, sim]
+  );
+
+  const handleReleaseLanterns = useCallback(() => {
+    setLanternReleaseId(Date.now());
+    sim.bondPoints += 2;
+    ambience.playSfx('wish');
+    showToast('Released 28 glowing wish lanterns into the sky! ✨');
+  }, [ambience, showToast, sim]);
+
+  const handleFishCatch = useCallback(
+    (fish: CaughtFish) => {
+      sim.bondPoints += fish.bond;
+      ambience.playSfx('shard');
+      saveWorld(sim);
+      showToast(`Caught ${fish.emoji} ${fish.name}! (+${fish.bond} ♥ Bond)`);
+    },
+    [ambience, showToast, sim]
+  );
+
   const handleFastTravel = useCallback((_zoneId: ZoneId, label: string, x: number, z: number) => {
     sim.player.inBoat = false;
     sim.player.sittingBenchId = null;
@@ -754,7 +825,7 @@ export function LivingWorldApp() {
       <div className="lw-canvas">
         <Canvas
           shadows="soft"
-          dpr={[1, 1.5]}
+          dpr={[1, isMobileDevice ? 1.0 : 1.35]}
           camera={{ position: [0, 7.5, 18], fov: 44, near: 0.1, far: 360 }}
           gl={{
             antialias: true,
@@ -772,6 +843,10 @@ export function LivingWorldApp() {
             perspective={perspective}
             cameraLocked={cameraLocked}
             bloomOn={bloomOn}
+            dashActive={dashActive}
+            dashIndex={dashIndex}
+            lanternReleaseId={lanternReleaseId}
+            onPassGate={handlePassGate}
             cameraYawRef={cameraYawRef}
             focusTarget={focusTarget}
             callRipples={callRipples}
@@ -845,6 +920,12 @@ export function LivingWorldApp() {
       )}
 
       {/* Valley Map & Fast-Travel Modal (M) */}
+      <FishingMiniGame
+        open={fishingOpen}
+        onClose={() => setFishingOpen(false)}
+        onCatch={handleFishCatch}
+      />
+
       <WorldMapModal
         open={!photoMode && mapOpen}
         positions={{
@@ -956,11 +1037,27 @@ export function LivingWorldApp() {
         </button>
         <button
           type="button"
+          className={`lw-btn ${dashActive ? 'is-active' : ''}`}
+          onClick={handleToggleDash}
+          title="Start 12-Ring Starlight Dash Race!"
+        >
+          <Star size={14} /><span>{dashActive ? `Ring ${dashIndex + 1}/${DASH_GATES.length}` : 'Dash'}</span>
+        </button>
+        <button
+          type="button"
+          className="lw-btn"
+          onClick={handleReleaseLanterns}
+          title="Release 28 glowing wish lanterns into the sky!"
+        >
+          <Sparkles size={14} /><span>Lanterns</span>
+        </button>
+        <button
+          type="button"
           className={`lw-btn ${bloomOn ? 'is-active' : ''}`}
           onClick={() => setBloomOn((v) => !v)}
-          title={bloomOn ? 'Disable Soft Bloom (Eco Graphics)' : 'Enable Soft Bloom (High Graphics)'}
+          title={bloomOn ? 'Disable Soft Bloom (Faster FPS)' : 'Enable Soft Bloom (Glow)'}
         >
-          <Sparkles size={14} /><span>{bloomOn ? 'Glow' : 'Eco'}</span>
+          <span>{bloomOn ? 'Glow' : 'Eco'}</span>
         </button>
         {cameraMode === 'follow' && (
           <>
