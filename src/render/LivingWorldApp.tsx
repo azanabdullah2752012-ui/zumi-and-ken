@@ -48,7 +48,6 @@ import { SelectiveBloomRig } from './world/SelectiveBloomRig';
 import { SkyLanternRelease } from './world/SkyLanternRelease';
 import { DASH_GATES, StarlightDashGame } from './world/StarlightDashGame';
 import { FishingMiniGame, type CaughtFish } from './FishingMiniGame';
-import { SkyMagic } from './world/SkyMagic';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import { PetBondFX } from './world/PetBondFX';
 import { WorldMapModal } from './WorldMapModal';
@@ -259,7 +258,6 @@ function LivingWorldScene({
       <SceneEnvironmentRig sim={sim} />
       <SelectiveBloomRig enabled={bloomOn} />
       <LivingValley sim={sim} perspective={perspective} onChocolateCollect={onChocolateCollect} />
-      <SkyMagic />
       <WorldInteractablesFX sim={sim} onShardCollect={onShardCollect} />
       <PetBondFX sim={sim} />
       <StarlightDashGame sim={sim} active={dashActive} currentIndex={dashIndex} onPassGate={onPassGate} />
@@ -319,8 +317,8 @@ export function LivingWorldApp() {
       (window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches),
     []
   );
-  // Default bloom OFF on mobile/touch for silky FPS (still toggleable anytime!)
-  const [bloomOn, setBloomOn] = useState(() => !isMobileDevice);
+  // Bare-minimum crisp rendering (bloom off by default for zero GPU lag & clean look!)
+  const [bloomOn, setBloomOn] = useState(false);
   const [dashActive, setDashActive] = useState(false);
   const [dashIndex, setDashIndex] = useState(0);
   const [dashStartAt, setDashStartAt] = useState(0);

@@ -5,14 +5,8 @@ import { getTerrainHeight, WORLD_HALF_SIZE } from '../../game/world/TerrainHeigh
 import type { SimulationEngine } from '../../game/core/SimulationEngine';
 import { ExplorableStructures } from './ExplorableStructures';
 import { CrystalLake } from './CrystalLake';
-import { ValleyRichness } from './ValleyRichness';
-import { CocoaMagic } from './CocoaMagic';
-import { EnchantedLandmarks } from './EnchantedLandmarks';
-import { GrandOuterZones } from './GrandOuterZones';
-import { ValleyLifeLayer } from './ValleyLifeLayer';
 import { SkyDomeShader } from './SkyDomeShader';
 import { StylizedGrassField } from './StylizedGrassField';
-import { GroundContactShadows } from './GroundContactShadows';
 import { GlbWorldLayer } from './GlbWorldLayer';
 import { preloadWorldModels } from './GlbProps';
 import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
@@ -39,7 +33,7 @@ interface LivingValleyProps {
  * - Crossed multi-blade instanced grass tufts (wind-responsive, zero per-frame allocations)
  * - Warm path lantern posts & richer 520-star deep indigo night sky
  */
-export function LivingValley({ sim, perspective = 'third', onChocolateCollect }: LivingValleyProps) {
+export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) {
   useEffect(() => {
     preloadWorldModels();
   }, []);
@@ -644,19 +638,7 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
 
       {/* Phase R4 — 4 Real Explorable Hollow Structures with Furnished Interiors */}
       <ExplorableStructures sim={sim} perspective={perspective} />
-      {/* Dense Instanced Soft Storybook Valley Richness */}
-      <ValleyRichness sim={sim} />
-      {/* Cocoa Meadow, Fountain & 16 Artisanal Chocolates */}
-      <CocoaMagic sim={sim} onChocolateCollect={onChocolateCollect} />
-      {/* Crystal Arch, Giant Glowing Mushrooms, Wishing Well, Rainbow Mist, Wish Lanterns & Shooting Stars */}
-      <EnchantedLandmarks sim={sim} />
-      {/* Four Grand Outer Magical Zones: Cloudberry Hill, Moonlight Falls, Blossom Grove, Starlight Ridge */}
-      <GrandOuterZones sim={sim} />
-      {/* Dense Instanced Mid-Ground Groves, Shrubs, Boulders, Butterflies, Birds, Motes & Trail Lanterns */}
-      <ValleyLifeLayer sim={sim} />
-      {/* Soft radial contact AO shadows grounding structures, benches, landmarks & key trees */}
-      <GroundContactShadows />
-      {/* Real authored CC0 stylized 3D GLB assets (trees, willows, bushes, rocks, village houses, well, market stand, cart & roaming deer) */}
+      {/* Real authored CC0 stylized 3D GLB assets (trees, willows, bushes, rocks, village houses, well, market stand, cart, bonfire, benches) */}
       <GlbWorldLayer />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
@@ -714,8 +696,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       {/* 3. CRYSTAL LAKE — ground-up GLSL shader water, grounded pier, rowboat, reeds & koi */}
       <CrystalLake sim={sim} />
 
-      {/* 4. GARDEN — raised beds, lavender hedges & wooden perimeter fence */}
-      <group position={[-11, getTerrainHeight(-11, 10), 10]}>
+      {/* 4. GARDEN — minimal clean raised wooden beds (stripped clutter) */}
+      <group position={[-11, getTerrainHeight(-11, 10), 10]} visible={false}>
         {[[-2.1, 0], [2.1, 0]].map(([ox, oz], i) => (
           <group key={i} position={[ox, 0.14, oz]}>
             <mesh castShadow receiveShadow>
@@ -879,7 +861,7 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
 
       {/* Scenic Lookout is now rendered inside ExplorableStructures */}
 
-      {/* Environmental Particles */}
+      {/* Environmental Particles (stripped firefly confetti for ultra-clean minimalist look) */}
       <instancedMesh ref={rainRef} args={[undefined, undefined, RAIN_COUNT]} visible={false}>
         <cylinderGeometry args={[0.014, 0.014, 0.85, 4]} />
         <meshBasicMaterial ref={rainMatRef} color="#CFEAFF" transparent opacity={0} depthWrite={false} />
