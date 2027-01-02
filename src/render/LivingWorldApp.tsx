@@ -5,17 +5,13 @@ import {
   BookOpen,
   Camera,
   CloudRain,
-  Eye,
   Heart,
   Image,
-  Lock,
   Map as MapIcon,
   Megaphone,
   Sparkles,
   Star,
   Sun,
-  Unlock,
-  User,
   Users,
   Volume2,
   VolumeX,
@@ -46,7 +42,7 @@ import { LivingValley } from './world/LivingValley';
 import { SceneEnvironmentRig } from './world/SceneEnvironmentRig';
 import { SelectiveBloomRig } from './world/SelectiveBloomRig';
 import { SkyLanternRelease } from './world/SkyLanternRelease';
-import { DASH_GATES, StarlightDashGame } from './world/StarlightDashGame';
+import { StarlightDashGame } from './world/StarlightDashGame';
 import { FishingMiniGame, type CaughtFish } from './FishingMiniGame';
 import { WorldInteractablesFX } from './world/WorldInteractablesFX';
 import { PetBondFX } from './world/PetBondFX';
@@ -318,7 +314,7 @@ export function LivingWorldApp() {
     []
   );
   // Bare-minimum crisp rendering (bloom off by default for zero GPU lag & clean look!)
-  const [bloomOn, setBloomOn] = useState(false);
+  const [bloomOn] = useState(false);
   const [dashActive, setDashActive] = useState(false);
   const [dashIndex, setDashIndex] = useState(0);
   const [dashStartAt, setDashStartAt] = useState(0);
@@ -797,6 +793,7 @@ export function LivingWorldApp() {
   );
 
   const handleFastTravel = useCallback((_zoneId: ZoneId, label: string, x: number, z: number) => {
+    void toggleMode; void handleToggleDash; void handleReleaseLanterns;
     sim.player.inBoat = false;
     sim.player.sittingBenchId = null;
     sim.player.ridingKen = false;
@@ -1013,7 +1010,7 @@ export function LivingWorldApp() {
         </div>
       )}
 
-      {/* Top-Right Atmosphere, Audio & Camera Controls */}
+      {/* Top-Right Minimal Controls (4 calm buttons — C/V/P/Tab keys still work) */}
       {!photoMode && (
       <div className="lw-top-right">
         <button type="button" className="lw-btn" onClick={cycleTime} title="Cycle Time of Day">
@@ -1028,57 +1025,8 @@ export function LivingWorldApp() {
           onClick={() => setMapOpen((v) => !v)}
           title="Open Valley Map & Fast Travel (M)"
         >
-          <MapIcon size={14} /><span>Map (M)</span>
+          <MapIcon size={14} /><span>Map</span>
         </button>
-        <button type="button" className="lw-btn" onClick={() => setPhotoMode(true)} title="Photo / Postcard Mode (P)">
-          <Image size={14} />
-        </button>
-        <button
-          type="button"
-          className={`lw-btn ${dashActive ? 'is-active' : ''}`}
-          onClick={handleToggleDash}
-          title="Start 12-Ring Starlight Dash Race!"
-        >
-          <Star size={14} /><span>{dashActive ? `Ring ${dashIndex + 1}/${DASH_GATES.length}` : 'Dash'}</span>
-        </button>
-        <button
-          type="button"
-          className="lw-btn"
-          onClick={handleReleaseLanterns}
-          title="Release 28 glowing wish lanterns into the sky!"
-        >
-          <Sparkles size={14} /><span>Lanterns</span>
-        </button>
-        <button
-          type="button"
-          className={`lw-btn ${bloomOn ? 'is-active' : ''}`}
-          onClick={() => setBloomOn((v) => !v)}
-          title={bloomOn ? 'Disable Soft Bloom (Faster FPS)' : 'Enable Soft Bloom (Glow)'}
-        >
-          <span>{bloomOn ? 'Glow' : 'Eco'}</span>
-        </button>
-        {cameraMode === 'follow' && (
-          <>
-            <button
-              type="button"
-              className={`lw-btn ${perspective !== 'third' ? 'is-active' : ''}`}
-              onClick={cyclePerspective}
-              title="Cycle 3rd / 2nd / 1st Person View (C)"
-            >
-              <Camera size={14} />
-              <span>{perspective === 'third' ? '3rd (C)' : perspective === 'second' ? '2nd (C)' : '1st (C)'}</span>
-            </button>
-            <button
-              type="button"
-              className={`lw-btn ${cameraLocked ? 'is-active' : ''}`}
-              onClick={() => setCameraLocked((v) => !v)}
-              title="Toggle Chase Camera Lock (V)"
-            >
-              {cameraLocked ? <Lock size={14} /> : <Unlock size={14} />}
-              <span>{cameraLocked ? 'Lock (V)' : 'Free (V)'}</span>
-            </button>
-          </>
-        )}
         <button
           type="button"
           className={`lw-btn ${audioOn ? 'is-active' : ''}`}
@@ -1086,10 +1034,6 @@ export function LivingWorldApp() {
           title="Toggle Environmental Ambience"
         >
           {audioOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
-        </button>
-        <button type="button" className="lw-btn" onClick={toggleMode}>
-          {cameraMode === 'follow' ? <Eye size={14} /> : <User size={14} />}
-          <span>{cameraMode === 'follow' ? 'Observe (Tab)' : 'Follow (Tab)'}</span>
         </button>
       </div>
       )}

@@ -591,7 +591,7 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
           roughness={0.94}
         />
       </mesh>
-      <instancedMesh ref={stonesRef} args={[undefined, undefined, steppingStones.length]} receiveShadow castShadow>
+      <instancedMesh ref={stonesRef} args={[undefined, undefined, steppingStones.length]} visible={false} receiveShadow castShadow>
         <cylinderGeometry args={[0.7, 0.76, 1, 9]} />
         <meshStandardMaterial
           color="#D6CCB9"
@@ -641,8 +641,8 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
       {/* Real authored CC0 stylized 3D GLB assets (trees, willows, bushes, rocks, village houses, well, market stand, cart, bonfire, benches) */}
       <GlbWorldLayer />
 
-      {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
-      <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>
+      {/* 2. OPEN MEADOW — kept completely clean and open */}
+      <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]} visible={false}>
         <mesh rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
           <planeGeometry args={[4.4, 3.0]} />
           <meshStandardMaterial color="#FFF5E6" roughness={0.95} />
@@ -673,8 +673,8 @@ export function LivingValley({ sim, perspective = 'third' }: LivingValleyProps) 
         </mesh>
       </group>
 
-      {/* Directional Wooden Crossroads Signpost (clearly off the paths) */}
-      <group position={[2.6, getTerrainHeight(2.6, -2.8), -2.8]} rotation={[0, -0.42, 0]}>
+      {/* Directional Wooden Crossroads Signpost (hidden for minimal zen meadow) */}
+      <group position={[2.6, getTerrainHeight(2.6, -2.8), -2.8]} rotation={[0, -0.42, 0]} visible={false}>
         <mesh position={[0, 0.95, 0]} castShadow>
           <cylinderGeometry args={[0.07, 0.095, 1.9, 7]} />
           <meshStandardMaterial color="#7C543A" roughness={0.92} />

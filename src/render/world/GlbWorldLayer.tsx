@@ -12,76 +12,22 @@ interface GlbHeroSpec {
 }
 
 const HERO_TREES: GlbHeroSpec[] = [
-  // Framing Open Meadow & Cozy Home
-  { file: 'CommonTree_1.glb', x: 14.5, z: -11.0, h: 6.4, yaw: 0.4 },
-  { file: 'BirchTree_1.glb', x: 21.5, z: -8.5, h: 6.2, yaw: 1.8 },
-  { file: 'PineTree_1.glb', x: 11.2, z: -16.8, h: 7.4, yaw: 0.2 },
-  { file: 'CommonTree_3.glb', x: 22.8, z: -17.0, h: 6.8, yaw: 2.3 },
-  { file: 'BirchTree_1.glb', x: 23.2, z: -13.0, h: 5.8, yaw: 0.9 },
-  { file: 'PineTree_1.glb', x: 9.4, z: -18.5, h: 6.9, yaw: 1.1 },
-  { file: 'CommonTree_1.glb', x: -22.0, z: -16.0, h: 7.0, yaw: 0.6 },
-  { file: 'BirchTree_1.glb', x: -25.0, z: -8.0, h: 6.2, yaw: 2.1 },
-  { file: 'CommonTree_3.glb', x: -21.5, z: 2.5, h: 6.0, yaw: 1.5, tint: '#FFDFF0' },
-  { file: 'BirchTree_1.glb', x: -19.0, z: 16.0, h: 6.4, yaw: 0.3, tint: '#F8D8EC' },
-  { file: 'CommonTree_1.glb', x: 24.0, z: 14.0, h: 6.6, yaw: 1.2 },
-  { file: 'Willow_1.glb', x: 22.5, z: 2.0, h: 6.8, yaw: 2.6 },
-  { file: 'Willow_1.glb', x: 10.6, z: 15.8, h: 6.2, yaw: 0.5 },
-  { file: 'PineTree_1.glb', x: -8.5, z: -24.0, h: 7.2, yaw: 0.8 },
-  { file: 'PineTree_1.glb', x: 8.5, z: -24.0, h: 7.2, yaw: 2.4 },
-  { file: 'CommonTree_3.glb', x: -16.5, z: -5.5, h: 5.6, yaw: 1.1, tint: '#FFE4F0' },
-  // Background village grove silhouettes
-  { file: 'CommonTree_1.glb', x: -30, z: -22, h: 7.2, yaw: 0.3 },
-  { file: 'PineTree_1.glb', x: 32, z: -10, h: 8.2, yaw: 1.4 },
-  { file: 'CommonTree_3.glb', x: 36, z: 4, h: 6.8, yaw: 2.0 },
-  { file: 'BirchTree_1.glb', x: -32, z: 10, h: 6.6, yaw: 0.7 },
-  { file: 'Willow_1.glb', x: 26, z: 24, h: 6.5, yaw: 1.9 },
+  { file: 'PineTree_1.glb', x: 14.5, z: -15.5, h: 7.4, yaw: 0.2 },
+  { file: 'CommonTree_1.glb', x: 22.0, z: -9.5, h: 6.6, yaw: 0.8 },
+  { file: 'BirchTree_1.glb', x: -22.5, z: -14.0, h: 6.4, yaw: 2.1 },
+  { file: 'CommonTree_3.glb', x: -20.5, z: 6.0, h: 6.0, yaw: 1.5, tint: '#FFE2F0' },
+  { file: 'Willow_1.glb', x: 23.0, z: 6.5, h: 6.8, yaw: 2.6 },
+  { file: 'PineTree_1.glb', x: -10.5, z: -24.5, h: 7.6, yaw: 0.8 },
+  { file: 'PineTree_1.glb', x: 9.5, z: -24.5, h: 7.4, yaw: 2.4 },
+  { file: 'CommonTree_1.glb', x: -26.0, z: 20.0, h: 6.6, yaw: 0.3 },
+  { file: 'BirchTree_1.glb', x: 26.0, z: 20.5, h: 6.4, yaw: 1.2 },
 ];
 
-const HERO_BUSHES: GlbHeroSpec[] = [
-  { file: 'BushBerries_1.glb', x: -8.6, z: -13.0, h: 1.05, yaw: 0.4 },
-  { file: 'Bush_1.glb', x: -18.5, z: -10.0, h: 1.2, yaw: 1.2 },
-  { file: 'BushBerries_1.glb', x: -5.4, z: -10.5, h: 0.95, yaw: 2.0 },
-  { file: 'Bush_1.glb', x: 6.2, z: -8.0, h: 1.15, yaw: 0.8 },
-  { file: 'BushBerries_1.glb', x: 7.8, z: -4.2, h: 1.0, yaw: 1.7 },
-  { file: 'Bush_1.glb', x: -7.5, z: 5.2, h: 1.1, yaw: 2.5 },
-  { file: 'BushBerries_1.glb', x: -15.2, z: 7.2, h: 1.1, yaw: 0.2 },
-  { file: 'Bush_1.glb', x: 5.4, z: 14.5, h: 1.15, yaw: 1.1 },
-  { file: 'BushBerries_1.glb', x: -3.2, z: -18.8, h: 1.0, yaw: 2.2 },
-  { file: 'Bush_1.glb', x: 4.4, z: -17.6, h: 1.1, yaw: 0.5 },
-  { file: 'BushBerries_1.glb', x: 14.0, z: -6.4, h: 1.15, yaw: 1.9 },
-  { file: 'Bush_1.glb', x: 19.2, z: -5.2, h: 1.2, yaw: 2.9 },
-];
-
-const HERO_ROCKS: GlbHeroSpec[] = [
-  { file: 'Rock_Moss_1.glb', x: 12.4, z: -10.4, h: 0.85, yaw: 0.3 },
-  { file: 'Rock_Moss_2.glb', x: 18.4, z: -10.6, h: 1.05, yaw: 1.4 },
-  { file: 'Rock_Moss_1.glb', x: -18.2, z: 8.4, h: 0.95, yaw: 2.2 },
-  { file: 'Rock_Moss_2.glb', x: -5.6, z: 16.8, h: 0.82, yaw: 0.8 },
-  { file: 'Rock_Moss_1.glb', x: 3.6, z: 16.2, h: 1.1, yaw: 1.7 },
-  { file: 'Rock_Moss_2.glb', x: -8.2, z: -18.5, h: 0.95, yaw: 2.6 },
-  { file: 'Rock_Moss_1.glb', x: 8.8, z: -19.2, h: 1.15, yaw: 0.5 },
-  { file: 'Rock_Moss_2.glb', x: 6.8, z: 7.6, h: 0.78, yaw: 1.9 },
-  { file: 'Rock_Moss_1.glb', x: 18.8, z: 6.8, h: 0.92, yaw: 0.1 },
-];
+const HERO_BUSHES: GlbHeroSpec[] = [];
+const HERO_ROCKS: GlbHeroSpec[] = [];
 
 const VILLAGE_PROPS: GlbHeroSpec[] = [
-  // Sculpted cozy medieval village landmarks framing the meadow & valley!
-  { file: 'House_1.glb', x: -24.5, z: -13.5, h: 6.8, yaw: 0.65 },
-  { file: 'House_2.glb', x: 25.0, z: -20.5, h: 6.6, yaw: -0.9 },
-  { file: 'MarketStand_1.glb', x: -6.8, z: 1.2, h: 2.75, yaw: 0.45 },
-  { file: 'Cart.glb', x: -18.8, z: -6.4, h: 1.65, yaw: 0.9 },
-  { file: 'Barrel.glb', x: -18.0, z: -11.4, h: 0.88, yaw: 0.2 },
-  { file: 'Barrel.glb', x: -17.3, z: -11.8, h: 0.82, yaw: 1.1 },
-  { file: 'WoodLog_Moss.glb', x: 15.2, z: -11.4, h: 0.78, yaw: 0.65 },
-  { file: 'TreeStump_Moss.glb', x: -6.2, z: -15.4, h: 0.55, yaw: 0.4 },
-  { file: 'TreeStump_Moss.glb', x: -3.1, z: -15.9, h: 0.52, yaw: 1.8 },
-  { file: 'Bonfire_Lit.glb', x: -4.6, z: -15.6, h: 0.92, yaw: 0.0 },
-  { file: 'Well.glb', x: -6.0, z: 22.0, h: 2.9, yaw: 0.2 },
   { file: 'Bench_1.glb', x: 6.1, z: 10.6, h: 0.92, yaw: 1.1 },
-  { file: 'Bench_1.glb', x: -9.0, z: -11.2, h: 0.92, yaw: 1.2 },
-  { file: 'Bench_1.glb', x: -2.0, z: -20.8, h: 0.92, yaw: 0.4 },
-  { file: 'Mill.glb', x: 60.0, z: 26.0, h: 9.8, yaw: -0.85 },
-  { file: 'Gazebo.glb', x: 10.0, z: 62.0, h: 4.8, yaw: 0.0 },
 ];
 
 /**
