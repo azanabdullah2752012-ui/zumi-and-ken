@@ -1,6 +1,4 @@
-import { Suspense, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import { Suspense } from 'react';
 import { getTerrainHeight } from '../../game/world/TerrainHeightfield';
 import { GlbProp } from './GlbProps';
 
@@ -86,25 +84,8 @@ const VILLAGE_PROPS: GlbHeroSpec[] = [
   { file: 'Gazebo.glb', x: 10.0, z: 62.0, h: 4.8, yaw: 0.0 },
 ];
 
-function RoamingDeer({ cx, cz, radius, speed, phase }: { cx: number; cz: number; radius: number; speed: number; phase: number }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (!ref.current) return;
-    const t = state.clock.getElapsedTime() * speed + phase;
-    const x = cx + Math.cos(t) * radius;
-    const z = cz + Math.sin(t) * radius;
-    ref.current.position.set(x, getTerrainHeight(x, z), z);
-    ref.current.rotation.y = -t;
-  });
-  return (
-    <group ref={ref}>
-      <GlbProp file="Deer.glb" position={[0, 0, 0]} targetHeight={0.95} />
-    </group>
-  );
-}
-
 /**
- * Option 1: Real authored CC0 stylized 3D `.glb` world layer (Quaternius Nature + Medieval Village + Deer).
+ * Option 1: Real authored CC0 stylized 3D `.glb` world layer (Quaternius Nature + Medieval Village).
  * Replaces raw cylinder/sphere/box primitive scenery while keeping Zumi & Ken 100% locked!
  */
 export function GlbWorldLayer() {
@@ -148,10 +129,6 @@ export function GlbWorldLayer() {
             targetHeight={p.h}
           />
         ))}
-        {/* Gentle roaming forest deer out in the peaceful outer meadows (never on the picnic mat!) */}
-        <RoamingDeer cx={34} cz={-8} radius={7} speed={0.13} phase={0.0} />
-        <RoamingDeer cx={-34} cz={-12} radius={8} speed={0.11} phase={2.1} />
-        <RoamingDeer cx={8} cz={42} radius={9} speed={0.12} phase={4.0} />
       </group>
     </Suspense>
   );

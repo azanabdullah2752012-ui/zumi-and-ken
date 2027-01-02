@@ -96,6 +96,5 @@ export function preloadWorldModels() {
     'MarketStand_1.glb',
     'Barrel.glb',
     'Cart.glb',
-    'Deer.glb',
   ].forEach((f) => useGLTF.preload(`${MODEL_BASE}${f}`));
 }
