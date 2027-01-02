@@ -13,6 +13,8 @@ import { ValleyLifeLayer } from './ValleyLifeLayer';
 import { SkyDomeShader } from './SkyDomeShader';
 import { StylizedGrassField } from './StylizedGrassField';
 import { GroundContactShadows } from './GroundContactShadows';
+import { GlbWorldLayer } from './GlbWorldLayer';
+import { preloadWorldModels } from './GlbProps';
 import { getBarkPBR, getCedarPBR, getMeadowPBR, getStonePBR, getWalnutPBR } from './pbrTextures';
 import type { ChocolateDef } from '../../game/world/InteractablesRegistry';
 
@@ -38,6 +40,9 @@ interface LivingValleyProps {
  * - Warm path lantern posts & richer 520-star deep indigo night sky
  */
 export function LivingValley({ sim, perspective = 'third', onChocolateCollect }: LivingValleyProps) {
+  useEffect(() => {
+    preloadWorldModels();
+  }, []);
   const skyColor = useRef(new THREE.Color());
   const fogColor = useRef(new THREE.Color());
   const sunCol = useRef(new THREE.Color());
@@ -651,6 +656,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <ValleyLifeLayer sim={sim} />
       {/* Soft radial contact AO shadows grounding structures, benches, landmarks & key trees */}
       <GroundContactShadows />
+      {/* Real authored CC0 stylized 3D GLB assets (trees, willows, bushes, rocks, village houses, well, market stand, cart & roaming deer) */}
+      <GlbWorldLayer />
 
       {/* 2. OPEN MEADOW — cozy woven picnic mat, basket, teapot & crossroads signpost */}
       <group position={[0, getTerrainHeight(0, 0) + 0.04, 0]}>
@@ -746,7 +753,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         </mesh>
       </group>
 
-      {/* Cozy Wooden Benches overlooking Pond, Lookout & Home Yard (Home bench outside east wall!) */}
+      {/* Cozy Wooden Benches (replaced by sculpted Bench_1.glb in GlbWorldLayer) */}
+      <group visible={false}>
       {([
         [6.1, 10.6, 1.1, 0],
         [-2.0, -20.8, 0.4, 0.36],
@@ -783,9 +791,10 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
           ))}
         </group>
       ))}
+      </group>
 
-      {/* Rounded Shrub / Bush Clusters */}
-      <group>
+      {/* Rounded Shrub / Bush Clusters (replaced by Bush_1.glb & BushBerries_1.glb in GlbWorldLayer) */}
+      <group visible={false}>
         {shrubs.map(([sx, sz, s, col], i) => (
           <group key={i} position={[sx, getTerrainHeight(sx, sz), sz]} scale={s}>
             <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
@@ -800,8 +809,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         ))}
       </group>
 
-      {/* Mossy Woodland Boulders, Fallen Log & Fairy-Ring Mushrooms */}
-      <group>
+      {/* Mossy Woodland Boulders, Fallen Log & Fairy-Ring Mushrooms (replaced by Rock_Moss & WoodLog GLBs) */}
+      <group visible={false}>
         {scatterRocks.map(([rx, rz, s], i) => (
           <mesh key={i} position={[rx, getTerrainHeight(rx, rz) + s * 0.26, rz]} scale={[1.25, 0.72, 1.0]} castShadow receiveShadow>
             <dodecahedronGeometry args={[s, 1]} />
@@ -830,8 +839,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         ))}
       </group>
 
-      {/* 5. MULTI-CLUSTER FLUFFY STORYBOOK TREES */}
-      <group ref={treesGroupRef}>
+      {/* 5. MULTI-CLUSTER FLUFFY STORYBOOK TREES (replaced by real CC0 Nature GLB trees in GlbWorldLayer) */}
+      <group ref={treesGroupRef} visible={false}>
         {trees.map(([x, z, s, kind], i) => (
           <group key={i} position={[x, getTerrainHeight(x, z), z]} scale={s}>
             {/* Tapered bark-textured trunk with root flare */}
