@@ -813,10 +813,14 @@
   border-color: rgba(190, 178, 255, 0.3);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1520px) and (min-width: 721px) {
   .lw-top-right {
     top: 52px;
+    left: 16px;
     right: 16px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .lw-journal {
     top: 96px;

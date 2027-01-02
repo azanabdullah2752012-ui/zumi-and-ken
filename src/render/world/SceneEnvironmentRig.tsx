@@ -43,7 +43,7 @@ export function SceneEnvironmentRig({ sim }: SceneEnvironmentRigProps) {
     const isNight = sim.clock.phaseId === 'night';
     const isTwilight = sim.clock.phaseId === 'twilight' || sim.clock.phaseId === 'dawn';
     const isGolden = sim.clock.phaseId === 'golden' || sim.clock.phaseId === 'sunset';
-    const target = isNight ? 0.2 : isTwilight ? 0.34 : isGolden ? 0.46 : 0.56;
+    const target = isNight ? 0.14 : isTwilight ? 0.22 : isGolden ? 0.28 : 0.3;
     const s = scene as THREE.Scene & { environmentIntensity: number };
     s.environmentIntensity += (target - s.environmentIntensity) * 0.05;
   });

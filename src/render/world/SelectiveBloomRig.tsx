@@ -24,12 +24,12 @@ export function SelectiveBloomRig({ enabled }: SelectiveBloomRigProps) {
     ec.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     ec.setSize(size.width, size.height);
     ec.addPass(new RenderPass(scene, camera));
-    // Half-resolution bloom pass: ~4× faster with identical silky soft glow!
+    // Half-resolution bloom pass: ~4× faster with strict emissive-only threshold!
     const bloom = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(size.width / 2)), Math.max(1, Math.floor(size.height / 2))),
-      0.28, // soft magical strength
-      0.48, // silky radius
-      0.88  // strict high threshold: only emissive glow blooms!
+      0.16, // subtle crisp glow (never bleaches white blankets or grass!)
+      0.38, // tight halo
+      1.08  // strict HDR threshold: ONLY bright emissives bloom!
     );
     ec.addPass(bloom);
     ec.addPass(new OutputPass());

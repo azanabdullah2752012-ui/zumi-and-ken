@@ -154,9 +154,9 @@ export function ValleyRichness({ sim }: ValleyRichnessProps) {
     }
     if (flowerRef.current) {
       flowerItems.forEach((f, i) => {
-        dummy.position.set(f.x, f.y, f.z);
+        dummy.position.set(f.x, f.y - 0.04, f.z);
         dummy.rotation.set(0, i * 0.9, 0);
-        dummy.scale.set(f.s, f.s * 0.55, f.s);
+        dummy.scale.set(f.s * 0.48, f.s * 0.24, f.s * 0.48);
         dummy.updateMatrix();
         flowerRef.current!.setMatrixAt(i, dummy.matrix);
         flowerRef.current!.setColorAt(i, f.col);

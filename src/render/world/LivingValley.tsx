@@ -80,11 +80,11 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
     g.rotateX(-Math.PI * 0.5);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const grassSage = new THREE.Color('#78B86A');
-    const grassClover = new THREE.Color('#8FD075');
-    const grassWarm = new THREE.Color('#A0D67E');
-    const sandShore = new THREE.Color('#E8DEC8');
-    const pathEarth = new THREE.Color('#DEC8A0');
+    const grassSage = new THREE.Color('#478A40');
+    const grassClover = new THREE.Color('#579E46');
+    const grassWarm = new THREE.Color('#6BB050');
+    const sandShore = new THREE.Color('#D4C19C');
+    const pathEarth = new THREE.Color('#BFA378');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -128,6 +128,8 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
         const t = i / Math.max(1, count - 1);
         const x = ax + (bx - ax) * t + Math.sin(t * Math.PI * 2) * wobble;
         const z = az + (bz - az) * t;
+        // Never place stepping stones through the central meadow picnic blanket!
+        if (Math.abs(x) < 3.0 && Math.abs(z) < 2.3) continue;
         out.push({ x, y: getTerrainHeight(x, z) + 0.04, z, sx: 0.62 + (i % 3) * 0.12, sz: 0.48 + ((i + 1) % 3) * 0.1, yaw: i * 0.7 });
       }
     };
@@ -184,7 +186,7 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       const z = Math.sin(a) * r;
       if (Math.hypot(x - 15.5, z - 9.5) < 10.8) continue;
       if (Math.hypot(x + 14, z + 11.5) < 4.1) continue;
-      out.push({ x, y: getTerrainHeight(x, z), z, s: 0.8 + rand() * 0.55, phase: rand() * 6.28, col: pal[i % pal.length] });
+      out.push({ x, y: getTerrainHeight(x, z), z, s: 0.45 + rand() * 0.25, phase: rand() * 6.28, col: pal[i % pal.length] });
     }
     return out;
   }, []);
@@ -370,12 +372,12 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
     if (hemiRef.current) {
       hemiRef.current.color.copy(hemiTopCol.current);
       hemiRef.current.groundColor.copy(hemiBotCol.current);
-      hemiRef.current.intensity = L.hemiIntensity;
+      hemiRef.current.intensity = L.hemiIntensity * 0.56;
     }
     if (sunRef.current) {
       sunRef.current.position.set(L.sunPos[0], L.sunPos[1], L.sunPos[2]);
       sunRef.current.color.copy(sunCol.current);
-      sunRef.current.intensity = L.sunIntensity * (1 - W.cloudCover * 0.48);
+      sunRef.current.intensity = Math.max(0.35, L.sunIntensity * 1.28 * (1 - W.cloudCover * 0.34));
     }
     if (moonRef.current) {
       moonRef.current.position.set(L.moonPos[0], L.moonPos[1], L.moonPos[2]);
@@ -428,9 +430,9 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       const swayAmp = 0.05 + W.windStrength * 0.22;
       for (let i = 0; i < flowerData.length; i++) {
         const f = flowerData[i];
-        dummy.position.set(f.x, f.y + 0.22 * f.s, f.z);
+        dummy.position.set(f.x, f.y + 0.04, f.z);
         dummy.rotation.set(Math.sin(t * 2.0 + f.phase) * swayAmp, 0, Math.cos(t * 1.7 + f.phase) * swayAmp);
-        dummy.scale.setScalar(f.s);
+        dummy.scale.set(f.s * 0.65, f.s * 0.32, f.s * 0.65);
         dummy.updateMatrix();
         flowerRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -500,12 +502,12 @@ export function LivingValley({ sim, perspective = 'third', onChocolateCollect }:
       <fog ref={fogRef} attach="fog" args={['#D6EEFF', 56, 230]} />
       <SkyDomeShader sim={sim} />
 
-      <hemisphereLight ref={hemiRef} args={['#F2F8FF', '#84CC68', 1.25]} />
+      <hemisphereLight ref={hemiRef} args={['#94CBFF', '#3A6B30', 0.58]} />
       <directionalLight
         ref={sunRef}
-        position={[14, 22, 12]}
-        intensity={2.25}
-        color="#FFF6E2"
+        position={[18, 20, 14]}
+        intensity={2.65}
+        color="#FFF0CC"
         castShadow
         shadow-mapSize-width={typeof window !== 'undefined' && window.innerWidth <= 768 ? 1024 : 1536}
         shadow-mapSize-height={typeof window !== 'undefined' && window.innerWidth <= 768 ? 1024 : 1536}

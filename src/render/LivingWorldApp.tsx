@@ -831,7 +831,7 @@ export function LivingWorldApp() {
             antialias: true,
             preserveDrawingBuffer: true,
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.04,
+            toneMappingExposure: 0.9,
             outputColorSpace: THREE.SRGBColorSpace,
           }}
         >
